@@ -1,0 +1,43 @@
+# Testing
+
+## Frontend
+
+Run from `frontend`.
+
+```sh
+npm run build
+npm run lint
+npm test
+```
+
+Vitest and Testing Library cover form validation, password confirmation, backend errors, route protection, initial session restoration, logout, cache cleanup and the single refresh retry.
+
+## Backend
+
+Run from `backend` in the installed Python environment.
+
+```sh
+ruff check app alembic tests
+ruff format --check app alembic tests
+python -m pytest tests/unit
+```
+
+Create a dedicated PostgreSQL database such as `pulsechat_test`. Set `TEST_DATABASE_URL` to its asyncpg URL in your shell. Use the same URL only for the migration command, leaving the application's normal `DATABASE_URL` unchanged for the test run. The following PowerShell commands assume `TEST_DATABASE_URL` is already set.
+
+```powershell
+$previousDatabaseUrl = $env:DATABASE_URL
+try {
+    $env:DATABASE_URL = $env:TEST_DATABASE_URL
+    alembic upgrade head
+    if ($LASTEXITCODE -ne 0) { throw "Test migration failed" }
+} finally {
+    $env:DATABASE_URL = $previousDatabaseUrl
+}
+python -m pytest
+```
+
+The fixture requires a distinct database name ending in `_test`. It skips integration tests when `TEST_DATABASE_URL` is absent. Tests use randomized accounts in the test database and never truncate tables. Test coverage includes concurrent registration, refresh rotation and replay, expired JWTs, disabled accounts and restricted profile updates.
+
+## Docker smoke check
+
+Run `docker compose config --quiet`, `docker compose up --build --wait` and `docker compose ps`. Check `/api/v1/health` through Nginx and verify `alembic current --check-heads` in the backend container. Use a disposable account to register and log in, update the profile via the API, reload `/chat` to restore the session, and sign out. Check both desktop and small-screen sign-in and registration.
