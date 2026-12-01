@@ -20,7 +20,7 @@ from app.repositories.token_repository import (
     revoke_session,
 )
 from app.repositories.user_repository import find_by_identifier, find_user
-from app.schemas.auth import AuthSession, LoginInput, RegisterInput
+from app.schemas.auth import AuthSession, GuestInput, LoginInput, RegisterInput
 from app.schemas.user import PublicUser
 
 
@@ -56,7 +56,28 @@ async def login(
         raise InvalidCredentials
     if user is None or not user.is_active:
         raise InvalidCredentials
+    session = issue_session(db, user)
+    await db.commit()
+    return session
 
+
+async def create_guest(
+    db: AsyncSession, data: GuestInput
+) -> tuple[AuthSession, str, datetime]:
+    user = User(username=data.username, display_name=data.username)
+    try:
+        async with db.begin():
+            db.add(user)
+            await db.flush()
+            session = issue_session(db, user)
+    except IntegrityError as error:
+        if getattr(error.orig, "sqlstate", None) == "23505":
+            raise RegistrationConflict from None
+        raise
+    return session
+
+
+def issue_session(db: AsyncSession, user: User) -> tuple[AuthSession, str, datetime]:
     raw = new_refresh_token()
     expires = datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     db.add(
@@ -67,7 +88,6 @@ async def login(
             expires_at=expires,
         )
     )
-    await db.commit()
     return session_response(user), raw, expires
 
 

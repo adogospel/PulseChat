@@ -25,10 +25,13 @@ export function useWebSocket() {
     }
 
     const unsubscribe = useAuthStore.subscribe(apply)
+    const reconnect = () => realtime?.reconnectRealtime()
+    window.addEventListener("online", reconnect)
     apply(useAuthStore.getState())
     return () => {
       disposed = true
       unsubscribe()
+      window.removeEventListener("online", reconnect)
       realtime?.stopRealtime()
     }
   }, [])

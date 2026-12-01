@@ -82,7 +82,7 @@ function acceptMessages(run: RealtimeRun, messages: Message[]) {
 }
 
 function scheduleReconnect(run: RealtimeRun) {
-  if (!isCurrent(run) || run.reconnect !== undefined) return
+  if (!isCurrent(run) || run.reconnect !== undefined || !navigator.onLine) return
   const ceiling = Math.min(MAX_BACKOFF_MS, 500 * 2 ** Math.min(run.reconnectAttempt++, 10))
   run.reconnect = setTimeout(() => {
     run.reconnect = undefined
@@ -184,6 +184,10 @@ function handleFrame(run: RealtimeRun, socket: WebSocket, signal: AbortSignal, r
 
 async function connect(run: RealtimeRun) {
   if (!isCurrent(run)) return
+  if (!navigator.onLine) {
+    useChatStore.getState().setConnection("offline")
+    return
+  }
   useChatStore.getState().setConnection("connecting")
   const controller = new AbortController()
   run.controller = controller
@@ -218,6 +222,14 @@ export function stopRealtime() {
   }
   useChatStore.getState().reset()
   usePresenceStore.getState().reset()
+}
+
+export function reconnectRealtime() {
+  const run = active
+  if (!run || run.socket || useChatStore.getState().connection === "connecting") return
+  clearTimeout(run.reconnect)
+  run.reconnect = undefined
+  void connect(run)
 }
 
 export function startRealtime(userId: string, version: number) {

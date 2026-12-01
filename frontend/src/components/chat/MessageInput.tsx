@@ -1,5 +1,5 @@
 import { ArrowUp, Smile } from "lucide-react"
-import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
+import { useLayoutEffect, useRef, type FormEvent, type KeyboardEvent } from "react"
 
 import { TypingIndicator } from "@/components/chat/TypingIndicator"
 import { Button } from "@/components/ui/button"
@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { shouldSendOnEnter } from "@/features/messages/presentation"
 import { useTyping } from "@/hooks/useTyping"
 import { sendMessage } from "@/services/websocket.service"
+import { useChatStore } from "@/stores/chat.store"
 
 const emojis = [
   ["😊", "Smile"], ["😂", "Laugh"], ["❤️", "Heart"], ["👍", "Thumbs up"],
@@ -15,7 +16,8 @@ const emojis = [
 ]
 
 export function MessageInput({ conversationId, peerName }: { conversationId: string; peerName: string }) {
-  const [text, setText] = useState("")
+  const text = useChatStore((state) => state.composers[conversationId] ?? "")
+  const setText = (value: string) => useChatStore.getState().setComposer(conversationId, value)
   const field = useRef<HTMLTextAreaElement>(null)
   const composing = useRef(false)
   const selection = useRef<[number, number]>([0, 0])

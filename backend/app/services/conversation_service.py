@@ -7,6 +7,7 @@ from app.core.exceptions import ConversationUnavailable, InvalidPeer
 from app.repositories.conversation_repository import (
     conversation_rows,
     create_direct,
+    find_conversation_peer,
     find_member,
     lock_conversation,
 )
@@ -30,6 +31,13 @@ async def require_membership(
         # The cursor could have advanced while this transaction waited for the lock.
         await db.refresh(member)
     return member
+
+
+async def conversation_peer(db: AsyncSession, conversation_id: UUID, user_id: UUID):
+    peer = await find_conversation_peer(db, conversation_id, user_id)
+    if peer is None:
+        raise ConversationUnavailable
+    return peer
 
 
 def make_view(row, online: Callable[[UUID], bool]) -> ConversationView:

@@ -14,6 +14,21 @@ async def find_member(
     return await db.get(ConversationMember, (conversation_id, user_id))
 
 
+async def find_conversation_peer(
+    db: AsyncSession, conversation_id: UUID, user_id: UUID
+) -> UUID | None:
+    member = aliased(ConversationMember)
+    return await db.scalar(
+        select(ConversationMember.user_id)
+        .join(member, member.conversation_id == ConversationMember.conversation_id)
+        .where(
+            member.conversation_id == conversation_id,
+            member.user_id == user_id,
+            ConversationMember.user_id != user_id,
+        )
+    )
+
+
 async def lock_conversation(
     db: AsyncSession, conversation_id: UUID
 ) -> Conversation | None:

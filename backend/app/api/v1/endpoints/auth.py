@@ -8,7 +8,7 @@ from app.core.exceptions import InvalidCredentials, InvalidSession, Registration
 from app.dependencies.auth import CurrentUser, VerifiedIdentity, require_frontend_origin
 from app.dependencies.database import Database
 from app.middleware.rate_limit import login_limit, register_limit
-from app.schemas.auth import AuthSession, LoginInput, RegisterInput
+from app.schemas.auth import AuthSession, GuestInput, LoginInput, RegisterInput
 from app.schemas.user import PublicUser
 from app.services import auth_service
 from app.websockets.security import tickets
@@ -55,6 +55,18 @@ async def register(data: RegisterInput, db: Database):
         return await auth_service.register(db, data)
     except RegistrationConflict:
         raise HTTPException(status_code=409, detail="Email or username already in use")
+
+
+@router.post(
+    "/guest", status_code=201, dependencies=[origin_check, Depends(register_limit)]
+)
+async def guest(data: GuestInput, db: Database, response: Response) -> AuthSession:
+    try:
+        session, raw, expires = await auth_service.create_guest(db, data)
+    except RegistrationConflict:
+        raise HTTPException(status_code=409, detail="Username already in use")
+    set_refresh_cookie(response, raw, expires)
+    return session
 
 
 @router.post("/login", dependencies=[origin_check, Depends(login_limit)])

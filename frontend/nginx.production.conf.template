@@ -1,0 +1,35 @@
+include /etc/nginx/pulsechat/http.conf;
+
+server {
+    listen 80;
+    server_name ${PULSECHAT_DOMAIN};
+    server_tokens off;
+    access_log /var/log/nginx/access.log pulsechat;
+    return 308 https://${PULSECHAT_DOMAIN}:${PULSECHAT_HTTPS_PORT}$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${PULSECHAT_DOMAIN};
+    ssl_certificate /etc/nginx/pulsechat-tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/pulsechat-tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:PulseChatTLS:1m;
+    ssl_session_tickets off;
+    set $pulsechat_hsts "max-age=31536000";
+    include /etc/nginx/pulsechat/site.conf;
+}
+
+server {
+    listen 127.0.0.1:8081;
+    access_log off;
+
+    location = /healthz {
+        proxy_pass http://pulsechat_backend/api/v1/health;
+    }
+
+    location / {
+        return 404;
+    }
+}

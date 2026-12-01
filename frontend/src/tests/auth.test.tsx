@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
 import { StrictMode } from "react"
@@ -10,6 +10,7 @@ import { queryClient } from "@/app/query-client"
 import { ProtectedRoute } from "@/components/common/ProtectedRoute"
 import { LoginForm } from "@/features/auth/LoginForm"
 import { RegisterForm } from "@/features/auth/RegisterForm"
+import { LoginPage } from "@/pages/LoginPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import { api, authApi } from "@/services/api"
 import { useAuthStore } from "@/stores/auth.store"
@@ -60,11 +61,29 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   authApi.defaults.adapter = authAdapter
   api.defaults.adapter = privateAdapter
 })
 
 describe("authentication forms", () => {
+  it("creates a guest session using only the public username", async () => {
+    const guest = { ...session, user: { ...session.user, email: null } }
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => response(config, 201, guest))
+    authApi.defaults.adapter = adapter
+    render(<MemoryRouter><LoginPage /></MemoryRouter>)
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole("button", { name: "Continue as guest" }))
+    await user.type(screen.getByLabelText("Public username"), "pulse.user")
+    await user.click(screen.getByRole("button", { name: "Start chatting" }))
+
+    await waitFor(() => expect(useAuthStore.getState().user).toEqual(guest.user))
+    const request = adapter.mock.calls[0][0]
+    expect(request.url).toBe("/auth/guest")
+    expect(JSON.parse(request.data)).toEqual({ username: "pulse.user" })
+  })
+
   it("validates the sign-in fields before issuing a request", async () => {
     const adapter = vi.fn()
     authApi.defaults.adapter = adapter
@@ -105,6 +124,31 @@ describe("authentication forms", () => {
 })
 
 describe("protected session", () => {
+  it("keeps the offline shell private and restores the session when the network returns", async () => {
+    useAuthStore.setState({ status: "loading" })
+    const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => response(config, 200, session))
+    authApi.defaults.adapter = adapter
+    renderProtected()
+
+    expect(screen.getByRole("heading", { name: "You’re offline" })).toBeVisible()
+    expect(screen.queryByText("Pulse User")).not.toBeInTheDocument()
+    expect(adapter).not.toHaveBeenCalled()
+
+    network.mockReturnValue(true)
+    act(() => { window.dispatchEvent(new Event("online")) })
+    expect(await screen.findByRole("heading", { name: "Pulse User" })).toBeVisible()
+    expect(adapter).toHaveBeenCalledTimes(1)
+  })
+
+  it("preserves the current session on transient refresh transport failures", async () => {
+    useAuthStore.getState().setSession(session)
+    authApi.defaults.adapter = vi.fn(async () => { throw new AxiosError("Offline", "ERR_NETWORK") })
+    api.defaults.adapter = vi.fn(async (config: InternalAxiosRequestConfig) => unauthorized(config))
+    await expect(api.get("/auth/me")).rejects.toThrow("Offline")
+    expect(useAuthStore.getState().status).toBe("authenticated")
+  })
+
   it("waits for initial refresh and redirects on failure", async () => {
     useAuthStore.setState({ status: "loading" })
     const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => unauthorized(config))

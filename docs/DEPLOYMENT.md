@@ -1,0 +1,44 @@
+# Deployment
+
+## Development
+
+`docker compose up --build --wait` serves the local build on loopback port 8080. It binds PostgreSQL and the direct FastAPI development port to loopback. It preserves the named PostgreSQL volume across ordinary starts, restarts and stops.
+
+## Production
+
+1. Prepare DNS for your chosen domain and obtain a certificate covering it. Use your certificate provider's renewal procedure, such as an ACME DNS challenge. Keep `fullchain.pem` and `privkey.pem` in a restricted directory outside the repository.
+2. Set credentials and `PULSECHAT_DOMAIN`, `PULSECHAT_ORIGIN`, `PULSECHAT_TLS_DIR` in your deployment environment. The origin should match the browser's HTTPS origin exactly. Keep the signing key stable across restarts. For port overrides set `PULSECHAT_HTTP_PORT` and `PULSECHAT_HTTPS_PORT`. For local TLS verification set `PULSECHAT_BIND=127.0.0.1`.
+3. Check that the private proxy subnet does not overlap an existing network. If needed set `PULSECHAT_INGRESS_SUBNET` to a free CIDR. Uvicorn trusts forwarded addresses only from that subnet. Nginx replaces incoming forwarded addresses with the direct client address.
+
+```sh
+docker compose -f docker-compose.yml -f compose.production.yml config --quiet
+docker compose -f docker-compose.yml -f compose.production.yml up --build --wait
+docker compose -f docker-compose.yml -f compose.production.yml ps
+docker compose -f docker-compose.yml -f compose.production.yml exec backend alembic current --check-heads
+```
+
+The overlay removes published backend and PostgreSQL ports. Separate internal networks carry web and database traffic. Nginx redirects HTTP to HTTPS and forwards WSS on the same host. The TLS site enables HSTS for the host. The readiness probe uses an internal loopback listener. Swagger, OpenAPI and the diagnostics route are unavailable through the production proxy. The backend starts after the database responds and after a successful Alembic upgrade. It runs as a non-root user with one worker and a bounded shutdown timeout.
+
+Use `docker compose -f docker-compose.yml -f compose.production.yml exec frontend nginx -t` after certificate renewal, then reload Nginx with `nginx -s reload` in the container. Replace certificate files as a complete pair before reloading. Apply image digest updates deliberately and re-run the smoke tests.
+
+Revision `0003_guest_accounts` permits guest users without email or password credentials. A downgrade to `0002_messaging` fails while guest rows exist, protecting their stored conversations. Back up before a rollback.
+
+## Database backup and restore
+
+Run these commands against the intended Compose project, adding the production `-f` arguments when applicable. Create the host's protected `backups` directory first. Compose copies the binary archive directly across platforms.
+
+```sh
+docker compose exec -T db sh -ec 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /tmp/pulsechat.dump'
+docker compose cp db:/tmp/pulsechat.dump ./backups/pulsechat.dump
+docker compose exec -T db pg_restore --list /tmp/pulsechat.dump
+```
+
+Encrypt backup storage and apply a retention policy. Validate a restore in a fresh database before switching application traffic. Run the following in an isolated test environment, choosing a fresh destination name. The archive can be copied into a different database container for the drill.
+
+```sh
+docker compose cp ./backups/pulsechat.dump db:/tmp/pulsechat-restore.dump
+docker compose exec -T db sh -ec 'createdb -U "$POSTGRES_USER" pulsechat_restore_validation'
+docker compose exec -T db sh -ec 'pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d pulsechat_restore_validation /tmp/pulsechat-restore.dump'
+```
+
+After restoring, check table counts, the Alembic revision, application health and a private messaging scenario against the restored database. Record the restore duration. Back up before migrations and stop services with Compose `stop` to preserve the volume.

@@ -1,7 +1,7 @@
 export interface PublicUser {
   id: string
   username: string
-  email: string
+  email: string | null
   display_name: string
   bio: string | null
   avatar_url: string | null

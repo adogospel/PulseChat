@@ -39,6 +39,87 @@ def set_cookie_value(response):
     return cookie[COOKIE].value
 
 
+async def test_guest_identity_and_directory_lifecycle(client, db_sessions, signup):
+    account = await create_account(client, signup)
+    account_session = await sign_in(client, signup)
+    guest_name = f"guest_{uuid4().hex[:16]}"
+    guest = await client.post(
+        f"{AUTH}/guest", json={"username": f" {guest_name.upper()} "}
+    )
+    assert guest.status_code == 201
+    guest_user = guest.json()["user"]
+    assert guest_user["username"] == guest_name
+    assert guest_user["email"] is None
+    assert guest.headers["cache-control"] == "no-store"
+    assert "httponly" in guest.headers["set-cookie"].lower()
+    async with db_sessions() as db:
+        stored = await db.get(User, UUID(guest_user["id"]))
+        assert stored.email is None and stored.password_hash is None
+
+    search = "/api/v1/users/search"
+    params = {"q": guest_name}
+    found = await client.get(search, params=params, headers=bearer(account_session))
+    assert [entry["id"] for entry in found.json()] == [guest_user["id"]]
+    conversations = "/api/v1/conversations"
+    opened = await client.post(
+        conversations, json={"user_id": account["id"]}, headers=bearer(guest)
+    )
+    assert opened.status_code == 201
+    history = f"{conversations}/{opened.json()['id']}/messages"
+    assert (
+        await client.get(history, headers=bearer(account_session))
+    ).status_code == 200
+    assert (await client.get(history)).status_code == 401
+
+    assert (
+        await client.post(f"{AUTH}/guest", json={"username": account["username"]})
+    ).status_code == 409
+    assert (
+        await client.post(f"{AUTH}/guest", json={"username": guest_name})
+    ).status_code == 409
+    assert (
+        await client.post(f"{AUTH}/register", json={**signup, "username": guest_name})
+    ).status_code == 409
+    assert (
+        await client.post(
+            f"{AUTH}/login",
+            json={
+                "identifier": guest_name,
+                "password": signup["password"],
+            },
+        )
+    ).status_code == 401
+
+    renewed = await client.post(f"{AUTH}/refresh")
+    assert (
+        renewed.status_code == 200 and renewed.json()["user"]["id"] == guest_user["id"]
+    )
+    assert set_cookie_value(renewed) != set_cookie_value(guest)
+    assert (await client.post(f"{AUTH}/logout")).status_code == 204
+    assert (await client.post(f"{AUTH}/refresh")).status_code == 401
+    found = await client.get(search, params=params, headers=bearer(account_session))
+    assert found.json() == []
+
+
+async def test_guest_creation_requires_origin_and_matching_username_format(client):
+    payload = {"username": "guest_example"}
+    assert (
+        await client.post(
+            f"{AUTH}/guest",
+            json=payload,
+            headers={
+                "Origin": "https://unrelated.example",
+            },
+        )
+    ).status_code == 403
+    assert (
+        await client.post(f"{AUTH}/guest", json={"username": "a b"})
+    ).status_code == 422
+    assert (
+        await client.post(f"{AUTH}/guest", json={**payload, "password": "unused"})
+    ).status_code == 422
+
+
 async def test_registration_and_hash(client, db_sessions, signup):
     user = await create_account(client, signup)
     assert user["username"] == signup["username"].lower()

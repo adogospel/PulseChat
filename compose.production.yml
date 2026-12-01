@@ -1,0 +1,36 @@
+services:
+  db:
+    ports: !reset []
+    networks: !override [data]
+
+  backend:
+    ports: !reset []
+    environment:
+      ENVIRONMENT: production
+      FRONTEND_ORIGIN: ${PULSECHAT_ORIGIN:?Set PULSECHAT_ORIGIN to the public HTTPS origin}
+      FORWARDED_ALLOW_IPS: ${PULSECHAT_INGRESS_SUBNET:-172.30.240.0/28}
+    networks: !override [ingress, data]
+
+  frontend:
+    ports: !override
+      - "${PULSECHAT_BIND:-0.0.0.0}:${PULSECHAT_HTTP_PORT:-80}:80"
+      - "${PULSECHAT_BIND:-0.0.0.0}:${PULSECHAT_HTTPS_PORT:-443}:443"
+    environment:
+      PULSECHAT_DOMAIN: ${PULSECHAT_DOMAIN:?Set PULSECHAT_DOMAIN}
+      PULSECHAT_HTTPS_PORT: ${PULSECHAT_HTTPS_PORT:-443}
+      NGINX_ENVSUBST_FILTER: "^(PULSECHAT_DOMAIN|PULSECHAT_HTTPS_PORT)$"
+    volumes:
+      - ./frontend/nginx.production.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${PULSECHAT_TLS_DIR:?Set PULSECHAT_TLS_DIR}:/etc/nginx/pulsechat-tls:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+    networks: !override [pulsechat-network, ingress]
+
+networks:
+  ingress:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${PULSECHAT_INGRESS_SUBNET:-172.30.240.0/28}
+  data:
+    internal: true

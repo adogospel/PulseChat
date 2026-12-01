@@ -41,7 +41,10 @@ export function refreshSession(): Promise<string> {
     state.setSession(data)
     return data.access_token
   }).catch((error: unknown) => {
-    if (useAuthStore.getState().version === version) clearClientSession()
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined
+    if (useAuthStore.getState().version === version && (status === 401 || status === 403)) {
+      clearClientSession()
+    }
     throw error
   }).finally(() => {
     pendingRefresh = undefined

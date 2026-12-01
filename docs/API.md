@@ -6,6 +6,7 @@ The API prefix is `/api/v1`. JSON request bodies accept the fields listed below.
 | --- | --- | --- |
 | GET `/health` | — | 200 with PostgreSQL connectivity status, 503 on failure |
 | POST `/auth/register` | `username`, `email`, `display_name`, `password` | 201 with user object |
+| POST `/auth/guest` | `username` | 201 with a guest session and refresh cookie |
 | POST `/auth/login` | `identifier` (email or username), `password` | 200 with session and refresh cookie |
 | POST `/auth/refresh` | Refresh cookie | 200 with session and rotated cookie |
 | POST `/auth/logout` | Optional refresh cookie | 204 with cookie deletion, including absent or expired sessions |
@@ -16,7 +17,9 @@ Session responses contain `access_token`, `token_type: "bearer"` and `user`. The
 
 Usernames accept 3–30 ASCII letters, digits, underscores and periods. Emails and usernames are trimmed and lowercased. Display names accept 2–80 characters and bios accept up to 160 after trimming. Passwords accept 8–128 characters and preserve whitespace.
 
-All four auth POST requests, including calls from a CLI, require an `Origin` header matching `FRONTEND_ORIGIN`. Error responses use `detail`. A 422 includes safe validation locations and error codes. Other expected statuses are 401 for invalid credentials or sessions, 403 for denied origins, 409 for a duplicate email or username and 429 for login or registration throttling. The 429 response includes `Retry-After`.
+Guest accounts have a null email, share the username namespace with regular accounts and require their original browser session for continued access.
+
+Auth POST requests, including calls from a CLI, require an `Origin` header matching `FRONTEND_ORIGIN`. Error responses use `detail`. A 422 includes safe validation locations and error codes. Other expected statuses are 401 for invalid credentials or sessions, 403 for denied origins, 409 for a duplicate email or username and 429 for login or account creation throttling.
 
 
 ## Messaging
@@ -25,7 +28,7 @@ Use a bearer access token for all endpoints below. Private responses carry `Cach
 
 | Endpoint | Input | Success |
 | --- | --- | --- |
-| GET `/users/search` | `q` (2–80 characters), `limit` (1–30, default 15) | Array of directory users, excluding the caller and inactive accounts |
+| GET `/users/search` | `q` (2–80 characters), `limit` (1–30, default 15) | Array of directory users. A guest appears while their refresh session is valid. The caller and inactive accounts are excluded. |
 | POST `/conversations` | `{"user_id":"<peer UUID>"}` | Conversation summary, 201 for a new pair and 200 for an existing pair. An unavailable recipient or self-selection returns 404. |
 | GET `/conversations` | `after` (optional conversation UUID), `limit` (1–100, default 30) | `{"items":[...],"next_cursor":null}`, sorted by conversation UUID ascending |
 | GET `/conversations/{id}` | Conversation UUID | Personalized conversation summary |

@@ -29,6 +29,9 @@ app = FastAPI(
     version=settings.APP_VERSION,
     description="PulseChat Real-Time Messaging API",
     lifespan=lifespan,
+    docs_url=None if settings.ENVIRONMENT == "production" else "/docs",
+    redoc_url=None if settings.ENVIRONMENT == "production" else "/redoc",
+    openapi_url=None if settings.ENVIRONMENT == "production" else "/openapi.json",
 )
 app.include_router(router)
 app.include_router(websocket_router)
@@ -38,9 +41,7 @@ app.add_exception_handler(RequestValidationError, validation_error)
 @app.middleware("http")
 async def prevent_private_caching(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(
-        ("/api/v1/auth/", "/api/v1/users", "/api/v1/conversations")
-    ):
+    if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
 

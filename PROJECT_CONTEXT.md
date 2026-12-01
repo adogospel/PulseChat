@@ -8,6 +8,7 @@ real-time instant messaging.
 ## MVP Scope
 
 - User registration and authentication
+- Username-only guest sessions with server-assigned, persisted identities
 - Access and refresh token management
 - User search
 - Private conversations

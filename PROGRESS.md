@@ -89,10 +89,37 @@ Docker's cached backend image had empty account and SQLAlchemy files. Rebuilding
 - The frontend progressively reads the UUID-paged directory to sort and search the full set by activity. Loaded message pages are retained in the current timeline without virtualization.
 - Mobile verification used Edge emulation. Physical-device keyboard and installation checks belong to Phase 4.
 
-## Later phases
+## Phase 4 – PWA and production readiness
 
-- Phase 4 – PWA manifest and service worker, full security review and deployment readiness.
+**Status: PARTIAL.** Implementation and automated verification are complete. The Windows computer-use session stopped before the native installation could be completed because it could not verify the browser URL.
 
-## Session Handoff
+- Vite and Workbox generate the installable manifest, four PNG icons and a static offline shell. REST and WebSocket traffic use the network. The update prompt protects drafts and unconfirmed sends from reloads.
+- The production overlay serves HTTPS and WSS, restricts service exposure, protects cookies, sets security headers and limits requests. The backend still uses one Uvicorn worker. The deployment guide includes database backup and restore.
+- Nginx compresses static responses and caches versioned assets in the browser. Route chunks load on demand. Typing uses a membership-only query, and duplicate sends and unchanged read cursors skip redundant summaries.
 
-Run `docker compose up --build --wait` from the root. Use [Testing](docs/TESTING.md) to reproduce the workspace and protocol checks. Begin Phase 4 at the disabled PWA configuration in `frontend/vite.config.ts`, the production proxy and the deployment documentation. Verify installation and static caching while keeping authentication, conversation and message responses private. Reuse `0002_messaging` as the database baseline.
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Frontend | TypeScript, Vite and ESLint passed. 19 Vitest tests passed. |
+| Backend | 30 Pytest tests passed on isolated PostgreSQL locally and in Docker. Ruff and formatting passed. |
+| Dependencies | npm audit found zero vulnerabilities including development dependencies. pip-audit reported no advisories for the resolved Python dependencies it checked. |
+| Docker, Nginx and Alembic | Development and production Compose configuration, image builds and all three health checks passed. Local TLS verified HTTP redirect, HTTPS/WSS, Secure cookies, HSTS, CSP, request-size enforcement, private no-store and third-account denial. Nginx syntax passed. Alembic is at `0002_messaging` with no schema drift. |
+| Chromium through local Nginx | Manifest, four icon dimensions, installability criteria, active worker, offline shell, reconnect catch-up, update and obsolete-cache cleanup passed. Cache Storage held no private API or conversation data. |
+| Messaging through local Nginx | Two accounts verified session rotation, contact search, realtime exchange, unread and read indicators, typing, history pagination, retry without duplication, profile changes and logout. A third account was denied. |
+| Layout | Desktop and emulated 375 × 470 CSS-pixel view, including standalone display-mode emulation, passed. |
+| Lighthouse | Desktop local login measured performance 99, accessibility 100 and best practices 92. FCP was 0.3 s, LCP 0.9 s and CLS 0. The entry JS bundle measured 159.91 kB gzip. |
+
+The first switch back from local production to development hit a Docker backend probe timeout. The backend answered HTTP 200 and all three services became healthy on retry.
+
+The native Windows install and launch remain unverified. Physical Android and iOS installation, keyboard and safe-area checks require devices. The MVP uses PostgreSQL for durable messages and does not provide end-to-end encryption, background Push, calls, groups or attachments. Existing timeline pages stay in memory for the open conversation.
+
+## Guest access
+
+- Guest onboarding asks for a public username. Alembic revision `0003_guest_accounts` supports guest rows without an email or password hash and preserves existing accounts.
+- Guest and regular usernames share a unique namespace. A guest uses a rotating browser session, appears in directory search while the session is valid and keeps the same conversation membership controls.
+- Verification passed with 32 Pytest tests, 20 Vitest tests, Ruff, ESLint, Vite and local Docker. Three local guests exercised directory search, message send, acknowledgement, persistence, session refresh and denial of history to a non-member through Nginx.
+
+## Session handoff
+
+Run the local stack with `docker compose up --build --wait` and open http://localhost:8080. Validate a native desktop install and launch before tagging a release. Public deployment requires access to the Docker server and an HTTPS endpoint. See [Testing](docs/TESTING.md) and [Deployment](docs/DEPLOYMENT.md).

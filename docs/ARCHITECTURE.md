@@ -6,7 +6,7 @@ FastAPI routes under `app/api/v1` validate inputs with Pydantic and delegate to 
 
 Zustand holds session data in memory. The App provider restores it through the refresh cookie, and React Router gates guest and private routes while restoration runs. An Axios client for authenticated requests retries a 401 once after a shared refresh. The login, register, refresh and logout calls use a separate Axios instance. TanStack Query cache is cleared on identity changes, logout and failed refresh.
 
-The Vite PWA configuration is disabled for Phase 1. Phase 4 can enable it with an explicit cache policy that excludes private API responses.
+The production Vite build generates the manifest and Workbox worker. Cache Storage holds only the public shell and static files. Authenticated requests always go to the network. An offline reload shows a safe shell until the session can be restored.
 
 Realtime handlers verify membership and serialize events per conversation on the worker. Database row locks order message IDs and read updates. Frames enter bounded per-connection queues after the database session closes. Multiple tabs share presence, while typing expires automatically.
 

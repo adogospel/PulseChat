@@ -21,15 +21,23 @@ Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
 email_adapter = TypeAdapter(EmailStr)
 
 
-class RegisterInput(BaseModel):
+class GuestInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     username: Username
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def normalize_username(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class RegisterInput(GuestInput):
     email: Annotated[EmailStr, Field(max_length=254)]
     display_name: DisplayName
     password: Password
 
-    @field_validator("username", "email", mode="before")
+    @field_validator("email", mode="before")
     @classmethod
     def normalize_identifier(cls, value):
         return value.strip().lower() if isinstance(value, str) else value

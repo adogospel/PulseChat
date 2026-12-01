@@ -54,3 +54,13 @@ In Vite development, sign in separately in two browser profiles and open `/dev/r
 Use two browser profiles and sign in to the main workspace. Search Contacts, open a direct chat and send from both sides. Leave one profile on the conversation list to check the unread preview and internal alert. Open the conversation in a focused document to observe the read receipt. Scroll back through a conversation containing more than 50 messages to verify cursor pagination, stable position and the jump to new messages. Disconnect and reconnect one socket. To exercise idempotent retry, suppress an acknowledgement after persistence and retry the same draft.
 
 Verify the navigation and composer at 320, 375, 768, 1024 and 1440 CSS pixels. Save profile changes, reload to check the account's alert setting and sign out. Use a separate account to confirm a direct link to a third-party conversation returns the unavailable state without history. Vitest covers ordering, safe links, the read cursor prefix, input shortcuts and account-scoped alert preferences.
+
+## Phase 4
+
+Validate the production build through Nginx on localhost or HTTPS. In Chromium DevTools, check the manifest, icon dimensions and controlling service worker. After a successful online visit, reload a workspace route offline to verify that the shell opens. Inspect Cache Storage for static files and confirm that API requests and private conversation data are absent. Reconnect one browser after sending from a second profile and verify that the missed message appears once.
+
+Serve a second build to exercise the service worker update. With a draft or unconfirmed send, verify that the action stays disabled. Resolve it and apply the update. Check that the initiating tab reloads, another tab retains its draft and obsolete PulseChat caches disappear.
+
+Use the browser's install command or **Profile → Install** and open the installed app. Check standalone display mode, navigation and sign-out. On physical Android and iOS devices, open a conversation from the installed app and exercise the safe areas and keyboard with the composer and latest message visible.
+
+Use a local TLS certificate with the [production overlay](DEPLOYMENT.md). Verify HTTP redirect, HTTPS responses, Secure refresh cookies, a WebSocket message through WSS, denial for a third account and 404 for development routes. Confirm Nginx configuration and Alembic head with `nginx -t`, `alembic current --check-heads` and `alembic check` in their respective containers.

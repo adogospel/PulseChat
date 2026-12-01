@@ -6,12 +6,20 @@ import { useAuthStore } from "@/stores/auth.store"
 import type { AuthSession, LoginInput, RegisterInput } from "@/types/auth.types"
 import type { PublicUser } from "@/types/user.types"
 
-export async function login(input: LoginInput) {
+async function startSession(endpoint: "/auth/login" | "/auth/guest", input: LoginInput | { username: string }) {
   await withSessionCookie(async () => {
-    const { data } = await authApi.post<AuthSession>("/auth/login", input)
+    const { data } = await authApi.post<AuthSession>(endpoint, input)
     clearPrivateCache()
     useAuthStore.getState().setSession(data, true)
   })
+}
+
+export function login(input: LoginInput) {
+  return startSession("/auth/login", input)
+}
+
+export function continueAsGuest(username: string) {
+  return startSession("/auth/guest", { username })
 }
 
 export async function register(input: RegisterInput) {

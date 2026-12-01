@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { sortConversations } from "@/features/conversations/conversations.queries"
 import { messageTextParts, nextReadCursor, shouldSendOnEnter } from "@/features/messages/presentation"
 import { notificationsEnabled, useUiStore } from "@/stores/ui.store"
+import { hasUnsentContent, useChatStore } from "@/stores/chat.store"
 import type { Conversation } from "@/types/conversation.types"
 
 function conversation(id: string, activity: string, messageId: string): Conversation {
@@ -18,6 +19,21 @@ function conversation(id: string, activity: string, messageId: string): Conversa
 }
 
 describe("messaging UI", () => {
+  it("blocks release reload while a conversation draft or unconfirmed send exists", () => {
+    const chat = useChatStore.getState()
+    chat.reset()
+    expect(hasUnsentContent(useChatStore.getState())).toBe(false)
+    chat.setComposer("conversation-a", "Unsent")
+    expect(hasUnsentContent(useChatStore.getState())).toBe(true)
+    chat.setComposer("conversation-a", "")
+    chat.put({
+      conversation_id: "conversation-a", client_message_id: "pending-a", content: "Unconfirmed",
+      status: "failed", created_at: "2026-12-01T00:00:00Z",
+    })
+    expect(hasUnsentContent(useChatStore.getState())).toBe(true)
+    chat.reset()
+  })
+
   it("deduplicates pages and immediately ranks a recent conversation from outside the loaded page", () => {
     const a = conversation("a", "2026-12-01T13:00:00Z", "9007199254740992")
     const b = conversation("b", "2026-12-01T14:00:00Z", "9007199254740993")

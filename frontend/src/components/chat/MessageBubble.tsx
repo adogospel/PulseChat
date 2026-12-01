@@ -6,6 +6,7 @@ import { UserAvatar } from "@/components/common/UserAvatar"
 import { messageTextParts } from "@/features/messages/presentation"
 import { cn } from "@/lib/utils"
 import { retryMessage } from "@/services/websocket.service"
+import { useChatStore } from "@/stores/chat.store"
 import type { DeliveryStatus, Message, OptimisticMessage } from "@/types/message.types"
 import { messageTime } from "@/utils/date"
 
@@ -54,6 +55,11 @@ export const MessageBubble = memo(function MessageBubble({
             <button type="button" onClick={() => retryMessage(message.client_message_id)} disabled={!canRetry}
               className="inline-flex min-h-9 items-center gap-1 rounded-md px-1.5 font-semibold hover:bg-rose-400/15 focus-visible:outline-2 focus-visible:outline-rose-300 disabled:opacity-50">
               <RotateCw aria-hidden="true" className="size-3" /> Retry
+            </button>
+            <button type="button" onClick={() => useChatStore.getState().remove(message.client_message_id)}
+              aria-label="Dismiss failed message" title="Clear from this screen"
+              className="min-h-9 rounded-md px-1.5 font-semibold hover:bg-rose-400/15 focus-visible:outline-2 focus-visible:outline-rose-300">
+              Dismiss
             </button>
           </div>
         )}

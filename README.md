@@ -1,39 +1,69 @@
 # PulseChat
 
-PulseChat is a mobile-first messaging PWA under development. The authenticated workspace combines private conversations, durable history, contacts and profile settings with native WebSocket messaging.
+PulseChat is a mobile-first app for private, real-time messaging. It combines a responsive chat workspace, installable app shell and durable PostgreSQL history.
 
-## Run with Docker
+## Features
 
-1. For a fresh installation, copy `.env.example` to `.env`. Set the PostgreSQL credentials and a unique signing key with at least 32 bytes. You can generate one locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Keep the existing PostgreSQL credentials when reusing an initialized volume.
-2. Run these commands from the repository root.
+- Username-only guest access, optional account registration, profile settings and session restoration.
+- One-to-one conversations, contact search, unread counts and cursor-paged history.
+- Native WebSocket delivery, typing, presence, read receipts and reconnect catch-up.
+- Optimistic sending with safe retry. Unsaved drafts stay in memory while the tab is open.
+- Installable PWA, offline app shell and user-controlled updates.
 
-   ```sh
-   docker compose config --quiet
-   docker compose up --build --wait
-   docker compose ps
-   docker compose exec backend alembic current --check-heads
-   ```
+## Architecture and prerequisites
 
-- App and Nginx API health endpoint at http://localhost:8080 and http://localhost:8080/api/v1/health
-- Direct FastAPI docs at http://127.0.0.1:8000/docs
+React, TypeScript, Vite, Tailwind CSS, Zustand and TanStack Query form the frontend. Nginx serves its build and proxies REST and WebSocket traffic to FastAPI. SQLAlchemy Async uses PostgreSQL 17, and Alembic manages the schema. The MVP runs one Uvicorn worker with an in-memory connection manager. See [Architecture](docs/ARCHITECTURE.md).
 
-The backend applies Alembic migrations after PostgreSQL becomes healthy and before starting Uvicorn. `docker compose stop` stops services and keeps the database volume. Set `FRONTEND_ORIGIN` to the exact origin used by the browser. For an HTTPS deployment, set `ENVIRONMENT=production` with an HTTPS origin and terminate TLS at the public edge.
+Use Docker Engine with Compose supporting `!reset` and `!override` (2.24.4 or later). Local frontend/backend development additionally needs Node 22, npm, Python 3.12 and access to PostgreSQL 17.
 
-## Run locally
+## Start with Docker
 
-Start PostgreSQL with `docker compose up -d --wait db` or use an existing PostgreSQL 17 instance. In `backend`, set up `.env` from its example with matching database credentials and a signing key. Activate the Python environment before running these commands.
+Copy `.env.example` to `.env`. Set a PostgreSQL password and a signing key of at least 32 bytes. For a new volume, generate values with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Keep the existing PostgreSQL credentials when reusing an initialized volume.
 
 ```sh
+docker compose config --quiet
+docker compose up --build --wait
+docker compose ps
+docker compose exec backend alembic current --check-heads
+```
+
+Open http://localhost:8080. The health endpoint is `/api/v1/health`. FastAPI's development docs are available directly at http://127.0.0.1:8000/docs. The backend runs Alembic after PostgreSQL becomes healthy and before starting Uvicorn. Use `docker compose stop` to stop the stack and keep the data volume.
+
+## Local development
+
+Start PostgreSQL with `docker compose up -d --wait db` or use an existing instance. In `backend`, set `DATABASE_URL`, `JWT_SECRET_KEY` and `FRONTEND_ORIGIN=http://localhost:5173` in a local `.env`. Install the pinned dependencies in a Python virtual environment. Ensure the local ports are available.
+
+```sh
+python -m pip install -r requirements.txt
 alembic upgrade head
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --ws websockets --ws-max-size 65536 --ws-max-queue 16
 ```
 
-From `frontend`, use `npm run dev` and open http://localhost:5173. Vite proxies relative API calls. The local backend origin must match http://localhost:5173. Use the existing dependencies or install from `backend/requirements.txt` and `frontend/package-lock.json` on a fresh setup.
+In `frontend`, run `npm ci` and `npm run dev`. Open http://localhost:5173. The production build enables service worker registration. Use the Docker build for same-origin PWA validation.
 
-Sign in at `/chat` to browse and search conversations. Open `/contacts` to find a person and `/settings` to edit your profile, set in-app notifications or sign out. The Vite-only `/dev/realtime` page remains available for protocol diagnostics. See [WebSocket protocol](docs/WEBSOCKET_PROTOCOL.md).
+## Environment
 
-## Verify
+| Variable | Purpose |
+| --- | --- |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Compose database credentials |
+| `DATABASE_URL` | Optional backend asyncpg URL for local or standalone use |
+| `JWT_SECRET_KEY` | Runtime HS256 signing key |
+| `ENVIRONMENT`, `FRONTEND_ORIGIN` | Base configuration and exact browser origin |
+| `PULSECHAT_DOMAIN`, `PULSECHAT_ORIGIN`, `PULSECHAT_TLS_DIR` | Required settings for the HTTPS production overlay. See [Deployment](docs/DEPLOYMENT.md). |
+
+## Verify and install
 
 - In `frontend`, run `npm run build`, `npm run lint` and `npm test`.
-- In `backend`, run `ruff check app alembic tests` and `python -m pytest`. See [Testing](docs/TESTING.md) to enable PostgreSQL integration tests.
-- See [Progress](PROGRESS.md) for the phase status and [API](docs/API.md) for the authentication and messaging contracts.
+- In `backend`, run `ruff check app alembic tests` and `python -m pytest`. Point `TEST_DATABASE_URL` to an isolated migrated database for integration tests. See [Testing](docs/TESTING.md).
+- On supported browsers, sign in and use **Profile → Install** when available. Safari on iOS uses **Share → Add to Home Screen**. Safari on macOS uses **File → Add to Dock** on supported versions.
+- After the first successful load, the shell can open offline. Signing in, reading private history and sending require a connection. Private responses never enter the service worker cache.
+
+## Join as a guest
+
+On the sign-in screen, choose **Continue as guest** and pick a unique username. Other signed-in users can find it in Contacts while the session is active. Guests can chat and edit their profiles. The default guest session lasts seven days in the browser that created it. Signing out, session expiry or clearing site data ends access to that guest profile. PostgreSQL retains the user record and conversation history. Use a regular account for sign-in across devices. Registration does not currently verify email ownership.
+
+## Deploy and operate
+
+Use the production Compose overlay with a real domain, externally provisioned certificate and protected database backups. See [Deployment](docs/DEPLOYMENT.md) for TLS, migrations, backup and restore and [Progress](PROGRESS.md) for validation results.
+
+The MVP does not provide end-to-end encryption, background Push, calls, group conversations or attachments. One worker owns presence, typing and pending tickets. PostgreSQL retains messages and read cursors across restarts.
