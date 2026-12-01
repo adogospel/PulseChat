@@ -1,0 +1,18 @@
+include /etc/nginx/pulsechat/http.conf;
+
+upstream pulsechat_backend {
+    zone pulsechat_backend 64k;
+    resolver ${PULSECHAT_DNS_RESOLVERS} valid=5s ipv6=off;
+    server ${PULSECHAT_BACKEND_HOST}:8000 resolve;
+    keepalive 8;
+}
+
+server {
+    listen ${PORT};
+    listen [::]:${PORT};
+    server_name _;
+
+    set $pulsechat_public_scheme https;
+    set $pulsechat_hsts "max-age=31536000";
+    include /etc/nginx/pulsechat/site.conf;
+}

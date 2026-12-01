@@ -23,7 +23,13 @@ Use `docker compose -f docker-compose.yml -f compose.production.yml exec fronten
 
 Revision `0003_guest_accounts` permits guest users without email or password credentials. A downgrade to `0002_messaging` fails while guest rows exist, protecting their stored conversations. Back up before a rollback.
 
-## Database backup and restore
+## Railway
+
+Use a single production environment with three services. Only `web` gets a public HTTPS domain targeting port 8080. Set its `PULSECHAT_BACKEND_HOST` to the private backend hostname to enable the Railway Nginx configuration. Use `/frontend` and `/backend` as the respective GitHub build roots and keep the backend at one replica for native WebSockets. Set its `FRONTEND_ORIGIN` to the exact HTTPS domain, provision its signing key in Railway, and run `alembic upgrade head` before starting Uvicorn on port 8000. Use `/api/v1/health` on both services.
+
+Keep PostgreSQL 17 on the private network with a volume mounted at `/var/lib/postgresql/data` and `PGDATA=/var/lib/postgresql/data/pgdata`. Reference PostgreSQL credentials from the backend service. The public edge terminates TLS and Nginx forwards both REST and `/ws` through the private network.
+
+## Back up and restore PostgreSQL
 
 Run these commands against the intended Compose project, adding the production `-f` arguments when applicable. Create the host's protected `backups` directory first. Compose copies the binary archive directly across platforms.
 

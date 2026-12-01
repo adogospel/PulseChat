@@ -14,7 +14,10 @@ FROM nginx:alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx.http.conf /etc/nginx/pulsechat/http.conf
+COPY nginx.upstream.conf /etc/nginx/pulsechat/upstream.conf
 COPY nginx.site.conf /etc/nginx/pulsechat/site.conf
+COPY nginx.railway.conf.template /etc/nginx/pulsechat/railway.conf.template
+COPY --chmod=755 nginx-railway-entrypoint.sh /docker-entrypoint.d/35-pulsechat-railway.sh
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 

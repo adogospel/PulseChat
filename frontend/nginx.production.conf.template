@@ -1,4 +1,5 @@
 include /etc/nginx/pulsechat/http.conf;
+include /etc/nginx/pulsechat/upstream.conf;
 
 server {
     listen 80;
@@ -17,6 +18,7 @@ server {
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_session_cache shared:PulseChatTLS:1m;
     ssl_session_tickets off;
+    set $pulsechat_public_scheme https;
     set $pulsechat_hsts "max-age=31536000";
     include /etc/nginx/pulsechat/site.conf;
 }
