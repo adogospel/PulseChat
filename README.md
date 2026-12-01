@@ -1,6 +1,6 @@
 # PulseChat
 
-PulseChat is a mobile-first messaging PWA under development. Phase 1 provides account registration, authentication, session restoration and a protected landing page at `/chat`.
+PulseChat is a mobile-first messaging PWA under development. Phase 2 adds private conversations, durable history and native WebSocket messaging to the authenticated application.
 
 ## Run with Docker
 
@@ -25,13 +25,15 @@ Start PostgreSQL with `docker compose up -d --wait db` or use an existing Postgr
 
 ```sh
 alembic upgrade head
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --ws websockets --ws-max-size 65536 --ws-max-queue 16
 ```
 
 From `frontend`, use `npm run dev` and open http://localhost:5173. Vite proxies relative API calls. The local backend origin must match http://localhost:5173. Use the existing dependencies or install from `backend/requirements.txt` and `frontend/package-lock.json` on a fresh setup.
+
+In Vite development, open `/dev/realtime` after signing in. Use two browser profiles with separate accounts to verify sending, reading, typing and presence. The [WebSocket protocol](docs/WEBSOCKET_PROTOCOL.md) describes how to exercise the same backend through the Docker Nginx proxy.
 
 ## Verify
 
 - In `frontend`, run `npm run build`, `npm run lint` and `npm test`.
 - In `backend`, run `ruff check app alembic tests` and `python -m pytest`. See [Testing](docs/TESTING.md) to enable PostgreSQL integration tests.
-- See [Progress](PROGRESS.md) for the phase status and [API](docs/API.md) for the authentication contract.
+- See [Progress](PROGRESS.md) for the phase status and [API](docs/API.md) for the authentication and messaging contracts.

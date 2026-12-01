@@ -17,3 +17,23 @@ Session responses contain `access_token`, `token_type: "bearer"` and `user`. The
 Usernames accept 3–30 ASCII letters, digits, underscores and periods. Emails and usernames are trimmed and lowercased. Display names accept 2–80 characters and bios accept up to 160 after trimming. Passwords accept 8–128 characters and preserve whitespace.
 
 All four auth POST requests, including calls from a CLI, require an `Origin` header matching `FRONTEND_ORIGIN`. Error responses use `detail`. A 422 includes safe validation locations and error codes. Other expected statuses are 401 for invalid credentials or sessions, 403 for denied origins, 409 for a duplicate email or username and 429 for login or registration throttling. The 429 response includes `Retry-After`.
+
+
+## Messaging
+
+Use a bearer access token for all endpoints below. Private responses carry `Cache-Control: no-store`. A missing conversation and a conversation outside the caller's membership both return 404.
+
+| Endpoint | Input | Success |
+| --- | --- | --- |
+| GET `/users/search` | `q` (2–80 characters), `limit` (1–30, default 15) | Array of directory users, excluding the caller and inactive accounts |
+| POST `/conversations` | `{"user_id":"<peer UUID>"}` | Conversation summary, 201 for a new pair and 200 for an existing pair. An unavailable recipient or self-selection returns 404. |
+| GET `/conversations` | `after` (optional conversation UUID), `limit` (1–100, default 30) | `{"items":[...],"next_cursor":null}`, sorted by conversation UUID ascending |
+| GET `/conversations/{id}` | Conversation UUID | Personalized conversation summary |
+| GET `/conversations/{id}/messages` | Optional `before` or `after` decimal cursor, and `limit` (1–100, default 50) | `{"items":[...],"next_cursor":null}`. Latest and `before` pages are descending, and `after` pages are ascending. Cursors are exclusive. Use `after=0` to start at the beginning. Supplying both returns 422. |
+| POST `/auth/ws-ticket` | Exact configured `Origin` plus bearer | 201 with `{"ticket":"<opaque>","expires_at":"<UTC>"}`. Pending-ticket capacity returns 429. |
+
+A page's `next_cursor` is the last included ID when more rows are available. Otherwise it is null.
+
+A directory user has `id`, `username`, `display_name` and nullable `avatar_url`. A conversation summary has `id`, `created_at`, `peer` (directory user plus `online` and nullable `last_seen_at`), nullable `last_message`, integer `unread_count`, nullable `last_read_message_id` and nullable `peer_last_read_message_id`.
+
+A message has `id` (decimal BIGINT string), `conversation_id`, `sender_id`, `client_message_id` (UUID strings), `content` and `created_at`. Read cursor fields use the same decimal string format. Timestamps are UTC ISO 8601. See [WebSocket protocol](WEBSOCKET_PROTOCOL.md) for write commands.

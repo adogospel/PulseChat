@@ -1,0 +1,110 @@
+from collections.abc import Callable
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import ConversationUnavailable, InvalidPeer
+from app.repositories.conversation_repository import (
+    conversation_rows,
+    create_direct,
+    find_member,
+    lock_conversation,
+)
+from app.repositories.user_repository import find_user
+from app.schemas.conversation import (
+    ConversationPage,
+    ConversationPeer,
+    ConversationView,
+)
+from app.schemas.message import MessageView
+
+
+async def require_membership(
+    db: AsyncSession, conversation_id: UUID, user_id: UUID, *, lock: bool = False
+):
+    member = await find_member(db, conversation_id, user_id)
+    if member is None:
+        raise ConversationUnavailable
+    if lock:
+        await lock_conversation(db, conversation_id)
+        # The cursor could have advanced while this transaction waited for the lock.
+        await db.refresh(member)
+    return member
+
+
+def make_view(row, online: Callable[[UUID], bool]) -> ConversationView:
+    conversation, member, peer_member, peer, last_message, unread = row
+    return ConversationView(
+        id=conversation.id,
+        created_at=conversation.created_at,
+        peer=ConversationPeer(
+            id=peer.id,
+            username=peer.username,
+            display_name=peer.display_name,
+            avatar_url=peer.avatar_url,
+            online=online(peer.id),
+            last_seen_at=peer.last_seen_at,
+        ),
+        last_message=MessageView.model_validate(last_message) if last_message else None,
+        unread_count=unread,
+        last_read_message_id=str(member.last_read_message_id)
+        if member.last_read_message_id
+        else None,
+        peer_last_read_message_id=(
+            str(peer_member.last_read_message_id)
+            if peer_member.last_read_message_id
+            else None
+        ),
+    )
+
+
+async def list_conversations(
+    db: AsyncSession,
+    user_id: UUID,
+    online: Callable[[UUID], bool],
+    *,
+    after: UUID | None,
+    limit: int,
+) -> ConversationPage:
+    rows = await conversation_rows(db, user_id, after=after, limit=limit + 1)
+    items = [make_view(row, online) for row in rows[:limit]]
+    return ConversationPage(
+        items=items, next_cursor=items[-1].id if len(rows) > limit else None
+    )
+
+
+async def get_conversation(
+    db: AsyncSession,
+    user_id: UUID,
+    conversation_id: UUID,
+    online: Callable[[UUID], bool],
+) -> ConversationView:
+    rows = await conversation_rows(
+        db, user_id, conversation_id=conversation_id, limit=1
+    )
+    if not rows:
+        raise ConversationUnavailable
+    return make_view(rows[0], online)
+
+
+async def open_conversation(
+    db: AsyncSession,
+    user_id: UUID,
+    peer_id: UUID,
+    online: Callable[[UUID], bool],
+):
+    if user_id == peer_id:
+        raise InvalidPeer
+    peer = await find_user(db, peer_id)
+    if peer is None or not peer.is_active:
+        raise InvalidPeer
+
+    conversation_id, created = await create_direct(db, user_id, peer_id)
+    mine = await get_conversation(db, user_id, conversation_id, online)
+    theirs = (
+        await get_conversation(db, peer_id, conversation_id, online)
+        if created
+        else None
+    )
+    await db.commit()
+    return mine, theirs

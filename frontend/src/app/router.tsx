@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom"
 
 import { LoginPage, RegisterPage } from "@/app/auth-pages"
+import { LoadingScreen } from "@/components/common/LoadingScreen"
 import { HomeRedirect, ProtectedRoute, SessionRoute } from "@/components/common/ProtectedRoute"
 import { AuthLayout } from "@/layouts/AuthLayout"
 import { ChatPage } from "@/pages/ChatPage"
@@ -18,6 +19,16 @@ export const router = createBrowserRouter([
       ],
     }],
   },
-  { element: <ProtectedRoute />, children: [{ path: "/chat", element: <ChatPage /> }] },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      { path: "/chat", element: <ChatPage /> },
+      ...(import.meta.env.DEV ? [{
+        path: "/dev/realtime",
+        HydrateFallback: LoadingScreen,
+        lazy: async () => ({ Component: (await import("@/pages/RealtimeDevPage")).RealtimeDevPage }),
+      }] : []),
+    ],
+  },
   { path: "*", element: <NotFoundPage /> },
 ])

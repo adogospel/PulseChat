@@ -9,3 +9,8 @@
 - Browser Web Locks serialize session-cookie operations across tabs where supported. Each tab also deduplicates refreshes in memory. Concurrent reuse of a rotated token can require signing in again in browsers that lack Web Locks.
 - Keep credentials in ignored runtime environment files or the deployment secret store. Docker build contexts exclude `.env` and `.env.*`. The frontend uses relative URLs and does not consume backend environment variables.
 - There is no background cleanup for expired refresh-token rows in Phase 1. Those rows have no authority beyond expiry.
+
+
+## Realtime authentication
+
+The WebSocket ticket endpoint requires a valid bearer and the configured Origin. Tickets are opaque, short-lived and single-use. Message, typing and read commands verify membership and take the sender identity from the connection. Rate, frame, socket and queue limits are listed in [WebSocket protocol](WEBSOCKET_PROTOCOL.md).

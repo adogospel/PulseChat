@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -8,13 +9,18 @@ from app.api.v1.router import router
 from app.core.config import settings
 from app.db.session import engine
 from app.middleware.error_handler import validation_error
+from app.websockets.manager import manager
+from app.websockets.router import router as websocket_router
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    expiry = asyncio.create_task(manager.run_typing_expiry())
     try:
         yield
     finally:
+        expiry.cancel()
+        await asyncio.gather(expiry, return_exceptions=True)
         await engine.dispose()
 
 
@@ -25,13 +31,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(router)
+app.include_router(websocket_router)
 app.add_exception_handler(RequestValidationError, validation_error)
 
 
 @app.middleware("http")
 async def prevent_private_caching(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(("/api/v1/auth/", "/api/v1/users/me")):
+    if request.url.path.startswith(
+        ("/api/v1/auth/", "/api/v1/users", "/api/v1/conversations")
+    ):
         response.headers["Cache-Control"] = "no-store"
     return response
 

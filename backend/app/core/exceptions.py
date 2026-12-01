@@ -8,3 +8,23 @@ class InvalidCredentials(Exception):
 
 class InvalidSession(Exception):
     pass
+
+
+class ConversationUnavailable(Exception):
+    pass
+
+
+class InvalidPeer(Exception):
+    pass
+
+
+class IdempotencyConflict(Exception):
+    pass
+
+
+class InvalidReadCursor(Exception):
+    pass
+
+
+class SessionInactive(Exception):
+    pass

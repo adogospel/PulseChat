@@ -45,7 +45,7 @@ def create_access_token(user_id: UUID) -> str:
     )
 
 
-def access_token_subject(token: str) -> UUID | None:
+def access_token_identity(token: str) -> tuple[UUID, datetime] | None:
     try:
         claims = jwt.decode(
             token,
@@ -54,10 +54,15 @@ def access_token_subject(token: str) -> UUID | None:
             options={"require": ["sub", "exp", "iat", "jti", "type"]},
         )
         if claims["type"] == "access":
-            return UUID(claims["sub"])
-    except (jwt.InvalidTokenError, ValueError, TypeError):
+            return UUID(claims["sub"]), datetime.fromtimestamp(claims["exp"], UTC)
+    except (jwt.InvalidTokenError, ValueError, TypeError, OverflowError, OSError):
         pass
     return None
+
+
+def access_token_subject(token: str) -> UUID | None:
+    identity = access_token_identity(token)
+    return identity[0] if identity else None
 
 
 def new_refresh_token() -> str:

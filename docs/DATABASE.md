@@ -15,3 +15,16 @@ docker compose exec backend alembic check
 ```
 
 For local changes, run `alembic upgrade head` from `backend`. Compose also runs this upgrade before starting FastAPI. Apply and review future migrations before adding application code that depends on them. The initial downgrade drops the two auth tables and requires a deliberate data backup and rollback decision.
+
+
+## Messaging schema
+
+Revision `0002_messaging` adds the following tables.
+
+| Table | Constraints and indexes |
+| --- | --- |
+| `conversations` | UUID primary key, ordered user UUID pair with user foreign keys and a unique pair constraint |
+| `conversation_members` | Composite conversation/user key, indexed by user and conversation, nullable read cursor constrained to a message in that conversation |
+| `messages` | BIGINT identity primary key, sender membership foreign key, unique sender/client UUID, unique conversation/ID for indexed cursor reads, checked content length |
+
+A conversation row is locked before allocating a message ID or advancing a cursor. This makes ID order safe for one conversation even when writes overlap. IDs may have gaps, including from conflict-handled inserts. The service commits the pair and membership rows in one transaction. Conversation summary queries select last messages and calculate unread counts in PostgreSQL with a bounded set query. Unread counts exclude the caller's own messages and count peer messages after the persisted cursor.

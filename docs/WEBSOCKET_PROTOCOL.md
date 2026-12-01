@@ -1,0 +1,49 @@
+# WebSocket protocol
+
+Connect to `/ws` on the same origin using `ws:` or `wss:`. Obtain a ticket via `POST /api/v1/auth/ws-ticket` using a bearer access token and the configured `Origin`. Offer the subprotocols `["pulsechat.v1", "ticket.<opaque ticket>"]` in that order. The server selects only `pulsechat.v1`. The server checks the exact Origin before consuming the single-use ticket. Tickets live for up to 30 seconds, capped by JWT expiry, and exist only in worker memory. Invalid handshakes are rejected before upgrade.
+
+## Frames
+
+Frames are UTF-8 JSON text. Every frame has `type`, `request_id` and `payload`. Client request IDs are UUID strings. Server replies echo the request ID. Unsolicited events and schema errors carry `null`. Unknown keys and invalid client payloads are rejected.
+
+```json
+{
+  "type": "message.send",
+  "request_id": "3a60ae26-a76a-42dc-9543-919401892150",
+  "payload": {
+    "conversation_id": "222bb09f-262d-4317-9e8b-a66619421b3f",
+    "client_message_id": "fc45248e-789f-4eb6-96fe-ca1fc362dc2f",
+    "content": "Bonjour"
+  }
+}
+```
+
+| Client type | Exact payload fields |
+| --- | --- |
+| `message.send` | `conversation_id` (UUID), `client_message_id` (UUID), `content` (nonblank string, 1–4000 characters) |
+| `message.read` | `conversation_id` (UUID), `message_id` (positive decimal BIGINT string in that conversation) |
+| `typing.start`, `typing.stop` | `conversation_id` (UUID) |
+| `ping` | `{}` |
+
+| Server type | Exact payload fields and delivery |
+| --- | --- |
+| `connection.ready` | `heartbeat_interval_ms` (15000), `authenticated_until` (UTC string) |
+| `message.ack` | `message` (message object). Initiating connection, including an identical replay |
+| `message.new` | `message`. All tabs of both participants for a new committed message |
+| `message.read` | `conversation_id`, `user_id` (reader UUID), `message_id` (persisted read cursor). Initiating connection gets the current cursor. Other participant tabs receive an event when it advances. |
+| `conversation.updated` | `conversation` (personalized summary object). Emitted on creation, new messages and advancing reads. |
+| `presence.updated` | `user_id` (UUID), `online` (boolean), `last_seen_at` (UTC string or null). Shared with conversation partners on first connection and final disconnect. |
+| `typing.updated` | `conversation_id`, `user_id`, `is_typing` (boolean). Sent to the peer when at least one tab starts or when all tabs stop or expire. |
+| `error` | `code`, `message` (strings) |
+| `pong` | `{}` |
+
+The [API contract](API.md#messaging) defines message and conversation objects. Error codes include `invalid_event`, `conversation_not_found`, `invalid_read_cursor`, `idempotency_conflict` and `temporarily_unavailable`. Sender identity is taken from the connection. Reusing a client ID for a different message or conversation is a conflict. A replay of the original command returns the stored message and emits no second broadcast.
+
+## Lifetimes and limits
+
+- An authenticated connection expires with its issuing access JWT. The application checks active status on the handshake and on each supported command including heartbeat. Deactivation detected on a command closes the connection. Browser logout closes its local socket and timers. There is no central access-token denylist, so an already-authenticated socket elsewhere can remain connected until expiry while the account is active.
+- Send a `ping` every 15 seconds. The server closes an idle connection after 45 seconds and the client reconnects with exponential jitter and a fresh ticket. Cursor-based REST history catches up messages missed while disconnected. In-memory presence and typing are reset when the worker stops.
+- Each user can have eight concurrent sockets. The worker caps concurrent sockets at 1024 and outstanding tickets at 2048, with twelve outstanding tickets per user. Typing expires after six seconds plus up to one second of sweep time.
+- A connection's outbound queue holds up to 64 frames, with one sender task and five seconds per write. Frames are limited to 64 KiB, and a connection may send up to 80 frames per ten seconds.
+- Common close codes are `4401` for expired/inactive auth, `4408` for idle timeout, `4410` for backpressure and `4429` for rate or capacity limits. Binary messages are unsupported (`1003`). Oversized messages may be closed by the transport (`1009`).
+- Tickets and access tokens are excluded from application logs. The handshake uses headers, and the Nginx WebSocket route disables access logs.

@@ -41,3 +41,10 @@ The fixture requires a distinct database name ending in `_test`. It skips integr
 ## Docker smoke check
 
 Run `docker compose config --quiet`, `docker compose up --build --wait` and `docker compose ps`. Check `/api/v1/health` through Nginx and verify `alembic current --check-heads` in the backend container. Use a disposable account to register and log in, update the profile via the API, reload `/chat` to restore the session, and sign out. Check both desktop and small-screen sign-in and registration.
+
+
+## Phase 2
+
+Migrate the isolated test database through `0002_messaging` before running Pytest. The suite exercises direct-pair uniqueness, directory privacy, paging, WebSocket ticket replay, outsider permissions, idempotency, ordered writes, read cursors, presence and typing. Vitest exercises BIGINT handling, optimistic retries, duplicate frames, heartbeat and REST catch-up.
+
+In Vite development, sign in separately in two browser profiles and open `/dev/realtime`. Search for the second account, open a conversation, send a message and mark it read from the other profile. The production bundle serves 404 on this route. Test the same protocol through Nginx using the ticket endpoint and an ordinary WebSocket client. To verify durability, read message history and cursors again after `docker compose restart backend`.

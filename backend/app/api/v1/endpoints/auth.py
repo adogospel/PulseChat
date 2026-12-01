@@ -5,18 +5,30 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 
 from app.core.config import settings
 from app.core.exceptions import InvalidCredentials, InvalidSession, RegistrationConflict
-from app.dependencies.auth import CurrentUser, require_frontend_origin
+from app.dependencies.auth import CurrentUser, VerifiedIdentity, require_frontend_origin
 from app.dependencies.database import Database
 from app.middleware.rate_limit import login_limit, register_limit
 from app.schemas.auth import AuthSession, LoginInput, RegisterInput
 from app.schemas.user import PublicUser
 from app.services import auth_service
+from app.websockets.security import tickets
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 COOKIE_NAME = "pulsechat_refresh"
 COOKIE_PATH = "/api/v1/auth"
 RefreshCookie = Annotated[str | None, Cookie(alias=COOKIE_NAME)]
 origin_check = Depends(require_frontend_origin)
+
+
+@router.post("/ws-ticket", status_code=201, dependencies=[origin_check])
+async def issue_ws_ticket(user: CurrentUser, identity: VerifiedIdentity):
+    issued = tickets.issue(user.id, identity[1])
+    if issued is None:
+        raise HTTPException(
+            status_code=429, detail="Too many pending WebSocket tickets"
+        )
+    token, expires_at = issued
+    return {"ticket": token, "expires_at": expires_at}
 
 
 def cookie_options() -> dict:
