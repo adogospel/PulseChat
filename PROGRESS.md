@@ -124,6 +124,8 @@ The native Windows install and launch remain unverified. Physical Android and iO
 
 - The composer provides a searchable catalog of 1,870 emojis and touch replies with an accessible reply button.
 - Revision `0004_replies_guest_sessions` adds optional conversation-scoped reply links without updating existing rows. Active guest sessions lose their fixed server deadline the next time they successfully refresh. The browser refresh cookie renews for up to 365 days. Password sessions retain their configured deadlines.
+- Ruff, Alembic schema validation, 33 Pytest tests, Vite, ESLint and 22 Vitest tests passed. An isolated PostgreSQL upgrade preserved existing account IDs, a guest token and the original message.
+- Backend and frontend deployed successfully on Railway. Two pre-release guest sessions retained their user IDs and original history, rotated their cookies and exchanged a quoted reply over WSS. Chromium mobile emulation verified the right swipe, emoji search and a reply that remained after reload.
 
 ## Session handoff
 
