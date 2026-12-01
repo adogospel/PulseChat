@@ -61,11 +61,38 @@ Docker's cached backend image had empty account and SQLAlchemy files. Rebuilding
 - The socket expires with the access JWT. Browser logout tears down its local socket. See [WebSocket protocol](docs/WEBSOCKET_PROTOCOL.md) for session revocation behavior and transport limits.
 - The pinned Uvicorn version logs a deprecation warning for its `websockets` implementation. The verified configuration uses it for transport frame and queue limits.
 
+## Phase 3 – Messaging workspace
+
+**Status: COMPLETE.**
+
+- The protected workspace provides `/chat`, `/chat/:id`, `/contacts` and `/settings`. Desktop uses a compact navigation rail, conversation sidebar and main chat. Mobile uses full-width screens with bottom navigation and a safe-area-aware composer.
+- The sidebar merges real-time summaries, sorts recent activity, shows presence and unread counts, and filters conversations as pages load. Contacts uses debounced search and opens or creates the direct pair.
+- `ChatWindow` shows grouped message bubbles, dates, safe HTTP links, status and retry. Scroll preserves the visible anchor on older history loads, follows live messages near the end and exposes a new-message jump when detached. The cursor advances through viewed unread messages while the document is active.
+- Profile edits reuse `PATCH /api/v1/users/me`. Only the internal alert preference is written to local storage. The Vite diagnostics route remains development-only.
+- Main implementation is in `frontend/src/layouts/ChatLayout.tsx`, `frontend/src/components/chat`, `frontend/src/components/layout/Sidebar.tsx`, `frontend/src/pages/{ContactsPage,SettingsPage}.tsx` and `frontend/src/hooks/useMessageVisibility.ts`.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| TypeScript, Vite and ESLint | Passed |
+| Vitest | 16 passed |
+| Backend Ruff and FastAPI imports/OpenAPI | Passed |
+| Docker Compose and Nginx | Production frontend rebuilt and all three services healthy |
+| Edge through Nginx with real test accounts | Contact search, creation, live sidebar updates, alerts, exchange, presence, typing and read receipts passed |
+| History and delivery | Older-page request, preserved scroll anchor, new-message jump, retry after a lost ACK with one persisted message, and reconnect catch-up passed |
+| Account and access | Profile edit, alert preferences across reload, muted alerts, logout and third-account denial passed |
+| Responsive layout | 320, 375, 768, 1024 and 1440 CSS pixels checked. Desktop and mobile captures inspected. A 375×470 viewport kept the focused composer and latest message in view. |
+
+### Known limits
+
+- The frontend progressively reads the UUID-paged directory to sort and search the full set by activity. Loaded message pages are retained in the current timeline without virtualization.
+- Mobile verification used Edge emulation. Physical-device keyboard and installation checks belong to Phase 4.
+
 ## Later phases
 
-- Phase 3 – Complete frontend integration, conversations, message states and unread counts.
 - Phase 4 – PWA manifest and service worker, full security review and deployment readiness.
 
 ## Session Handoff
 
-Run `docker compose up --build --wait` from the root. Use [Testing](docs/TESTING.md) to reproduce the integration checks. To begin Phase 3, compose the production chat layout around `useConversations`, `useConversation`, `useTimeline` and the realtime stores. Use the persisted peer read cursor for delivery state and the server summary for unread totals. Reuse the phase 2 Vite screen as a diagnostic harness, and use migration `0002_messaging` as the database baseline.
+Run `docker compose up --build --wait` from the root. Use [Testing](docs/TESTING.md) to reproduce the workspace and protocol checks. Begin Phase 4 at the disabled PWA configuration in `frontend/vite.config.ts`, the production proxy and the deployment documentation. Verify installation and static caching while keeping authentication, conversation and message responses private. Reuse `0002_messaging` as the database baseline.

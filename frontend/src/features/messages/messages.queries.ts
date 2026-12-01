@@ -37,10 +37,12 @@ export function persistedStatus(message: Message, peerCursor: string | null): De
 }
 
 export function addMessages(conversationId: string, incoming: Message[]) {
-  queryClient.setQueryData<Timeline>(timelineKey(conversationId), (previous) => ({
-    ...(previous ?? emptyTimeline),
-    items: mergeMessages(previous?.items ?? [], incoming),
-  }))
+  const key = timelineKey(conversationId)
+  const previous = queryClient.getQueryData<Timeline>(key) ?? emptyTimeline
+  const knownIds = new Set(previous.items.map(({ id }) => id))
+  if (!incoming.some(({ id }) => !knownIds.has(id))) return false
+  queryClient.setQueryData<Timeline>(key, { ...previous, items: mergeMessages(previous.items, incoming) })
+  return true
 }
 
 export function timelineWatermarks() {
@@ -87,7 +89,7 @@ export function useTimeline(conversationId: string | null) {
     },
   })
 
-  async function loadOlder() {
+  async function loadOlder(beforeMerge?: () => void) {
     const before = queryClient.getQueryData<Timeline>(timelineKey(id))?.older
     if (!conversationId || !before) return
     const version = useAuthStore.getState().version
@@ -97,6 +99,7 @@ export function useTimeline(conversationId: string | null) {
     })
     if (version !== useAuthStore.getState().version) return
     reconcileHistory(page.items)
+    beforeMerge?.()
     queryClient.setQueryData<Timeline>(timelineKey(id), (old) => ({
       items: mergeMessages(old?.items ?? [], page.items),
       older: old?.older === before ? page.next_cursor : old?.older ?? null,
@@ -106,6 +109,7 @@ export function useTimeline(conversationId: string | null) {
 
   return {
     items: state.data?.items ?? emptyTimeline.items,
+    initialized: state.data?.initialized ?? false,
     hasOlder: Boolean(state.data?.older),
     isLoading: initial.isLoading,
     isError: initial.isError,

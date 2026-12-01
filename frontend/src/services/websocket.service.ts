@@ -1,5 +1,6 @@
 import { refreshConversationQueries, mergeConversation } from "@/features/conversations/conversations.queries"
 import { addMessages, syncHistory, timelineWatermarks } from "@/features/messages/messages.queries"
+import { publishIncomingMessage } from "@/features/messages/notifications"
 import { api } from "@/services/api"
 import { useAuthStore } from "@/stores/auth.store"
 import { useChatStore } from "@/stores/chat.store"
@@ -153,8 +154,11 @@ function handleFrame(run: RealtimeRun, socket: WebSocket, signal: AbortSignal, r
     case "message.ack":
     case "message.new": {
       const message = frame.payload.message
-      addMessages(message.conversation_id, [message])
+      const added = addMessages(message.conversation_id, [message])
       acceptMessages(run, [message])
+      if (added && frame.type === "message.new" && message.sender_id !== run.userId) {
+        publishIncomingMessage(message)
+      }
       break
     }
     case "conversation.updated":
@@ -259,10 +263,10 @@ export function retryMessage(clientId: string) {
 }
 
 export function sendRead(conversationId: string, messageId: string) {
-  if (active) send(active, {
+  return active ? send(active, {
     type: "message.read", request_id: crypto.randomUUID(),
     payload: { conversation_id: conversationId, message_id: messageId },
-  })
+  }) : false
 }
 
 export function sendTyping(conversationId: string, isTyping: boolean) {

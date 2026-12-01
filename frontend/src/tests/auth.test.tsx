@@ -10,7 +10,7 @@ import { queryClient } from "@/app/query-client"
 import { ProtectedRoute } from "@/components/common/ProtectedRoute"
 import { LoginForm } from "@/features/auth/LoginForm"
 import { RegisterForm } from "@/features/auth/RegisterForm"
-import { ChatPage } from "@/pages/ChatPage"
+import { SettingsPage } from "@/pages/SettingsPage"
 import { api, authApi } from "@/services/api"
 import { useAuthStore } from "@/stores/auth.store"
 import type { AuthSession } from "@/types/auth.types"
@@ -41,10 +41,10 @@ function renderProtected() {
   return render(
     <StrictMode>
       <Providers>
-        <MemoryRouter initialEntries={["/chat"]}>
+        <MemoryRouter initialEntries={["/settings"]}>
           <Routes>
             <Route element={<ProtectedRoute />}>
-              <Route path="/chat" element={<ChatPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
             </Route>
             <Route path="/login" element={<h1>Sign in page</h1>} />
           </Routes>
@@ -122,7 +122,7 @@ describe("protected session", () => {
       config.url === "/auth/refresh" ? response(config, 200, session) : response(config, 204))
     authApi.defaults.adapter = adapter
     renderProtected()
-    expect(await screen.findByRole("heading", { name: "Welcome, Pulse User" })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "Pulse User" })).toBeVisible()
     queryClient.setQueryData(["private"], { data: true })
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }))
     expect(await screen.findByRole("heading", { name: "Sign in page" })).toBeVisible()

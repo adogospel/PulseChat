@@ -1,6 +1,6 @@
 # PulseChat
 
-PulseChat is a mobile-first messaging PWA under development. Phase 2 adds private conversations, durable history and native WebSocket messaging to the authenticated application.
+PulseChat is a mobile-first messaging PWA under development. The authenticated workspace combines private conversations, durable history, contacts and profile settings with native WebSocket messaging.
 
 ## Run with Docker
 
@@ -30,7 +30,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --ws websockets --ws-max-size 
 
 From `frontend`, use `npm run dev` and open http://localhost:5173. Vite proxies relative API calls. The local backend origin must match http://localhost:5173. Use the existing dependencies or install from `backend/requirements.txt` and `frontend/package-lock.json` on a fresh setup.
 
-In Vite development, open `/dev/realtime` after signing in. Use two browser profiles with separate accounts to verify sending, reading, typing and presence. The [WebSocket protocol](docs/WEBSOCKET_PROTOCOL.md) describes how to exercise the same backend through the Docker Nginx proxy.
+Sign in at `/chat` to browse and search conversations. Open `/contacts` to find a person and `/settings` to edit your profile, set in-app notifications or sign out. The Vite-only `/dev/realtime` page remains available for protocol diagnostics. See [WebSocket protocol](docs/WEBSOCKET_PROTOCOL.md).
 
 ## Verify
 

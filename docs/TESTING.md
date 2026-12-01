@@ -48,3 +48,9 @@ Run `docker compose config --quiet`, `docker compose up --build --wait` and `doc
 Migrate the isolated test database through `0002_messaging` before running Pytest. The suite exercises direct-pair uniqueness, directory privacy, paging, WebSocket ticket replay, outsider permissions, idempotency, ordered writes, read cursors, presence and typing. Vitest exercises BIGINT handling, optimistic retries, duplicate frames, heartbeat and REST catch-up.
 
 In Vite development, sign in separately in two browser profiles and open `/dev/realtime`. Search for the second account, open a conversation, send a message and mark it read from the other profile. The production bundle serves 404 on this route. Test the same protocol through Nginx using the ticket endpoint and an ordinary WebSocket client. To verify durability, read message history and cursors again after `docker compose restart backend`.
+
+## Phase 3
+
+Use two browser profiles and sign in to the main workspace. Search Contacts, open a direct chat and send from both sides. Leave one profile on the conversation list to check the unread preview and internal alert. Open the conversation in a focused document to observe the read receipt. Scroll back through a conversation containing more than 50 messages to verify cursor pagination, stable position and the jump to new messages. Disconnect and reconnect one socket. To exercise idempotent retry, suppress an acknowledgement after persistence and retry the same draft.
+
+Verify the navigation and composer at 320, 375, 768, 1024 and 1440 CSS pixels. Save profile changes, reload to check the account's alert setting and sign out. Use a separate account to confirm a direct link to a third-party conversation returns the unavailable state without history. Vitest covers ordering, safe links, the read cursor prefix, input shortcuts and account-scoped alert preferences.

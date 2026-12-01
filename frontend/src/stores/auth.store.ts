@@ -9,6 +9,7 @@ interface AuthState {
   user: PublicUser | null
   version: number
   setSession: (session: AuthSession, newIdentity?: boolean) => void
+  setUser: (user: PublicUser) => void
   clearSession: () => void
 }
 
@@ -20,9 +21,11 @@ export const useAuthStore = create<AuthState>()((set) => ({
   setSession: (session, newIdentity = false) => set((state) => ({
     status: "authenticated",
     accessToken: session.access_token,
-    user: session.user,
+    user: !newIdentity && state.user?.id === session.user.id
+      && Date.parse(state.user.updated_at) > Date.parse(session.user.updated_at) ? state.user : session.user,
     version: state.version + Number(newIdentity),
   })),
+  setUser: (user) => set((state) => state.user?.id === user.id ? { user } : state),
   clearSession: () => set((state) => ({
     status: "anonymous",
     accessToken: null,

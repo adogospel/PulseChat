@@ -1,48 +1,58 @@
-import { LogOut } from "lucide-react"
-import { useState } from "react"
+import { MessageCircleMore, Plus } from "lucide-react"
+import { Link, useParams } from "react-router-dom"
 
-import { Brand } from "@/components/common/Brand"
-import { UserAvatar } from "@/components/common/UserAvatar"
+import { ChatWindow } from "@/components/chat/ChatWindow"
+import { EmptyState } from "@/components/common/EmptyState"
 import { Button } from "@/components/ui/button"
-import { useAuth } from "@/hooks/useAuth"
-import { logout } from "@/services/auth.service"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useConversation } from "@/features/conversations/conversations.queries"
+import { useAuthStore } from "@/stores/auth.store"
+
+function WelcomePanel() {
+  return (
+    <section className="chat-welcome relative grid flex-1 place-items-center overflow-hidden px-7 text-center">
+      <div className="relative grid max-w-md justify-items-center gap-4">
+        <div aria-hidden="true" className="chat-welcome-mark mb-4 grid size-[74px] place-items-center rounded-[1.6rem] border border-indigo-400/25 bg-[#221e3e] text-indigo-200">
+          <MessageCircleMore className="size-9" />
+        </div>
+        <h2 className="text-[2.15rem] leading-[1.05] font-semibold tracking-[-0.055em] xl:text-[2.6rem]">
+          Every conversation<br /> matters.
+        </h2>
+        <p className="max-w-[18rem] text-sm leading-relaxed text-zinc-400">Select a conversation or find someone to start a new one.</p>
+        <Link to="/contacts" className="chat-primary mt-2">
+          <Plus aria-hidden="true" className="size-4" /> New conversation
+        </Link>
+      </div>
+    </section>
+  )
+}
 
 export function ChatPage() {
-  const { user } = useAuth()
-  const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState(false)
-  if (!user) return null
-
-  async function signOut() {
-    setPending(true)
-    setFailed(false)
-    try {
-      await logout()
-    } catch {
-      setFailed(true)
-    } finally {
-      setPending(false)
-    }
+  const { id } = useParams()
+  const userId = useAuthStore((state) => state.user?.id)
+  const conversation = useConversation(id ?? null)
+  if (!id) return <WelcomePanel />
+  if (conversation.isPending) {
+    return (
+      <div role="status" aria-label="Loading conversation" className="flex min-h-0 flex-1 flex-col gap-5 p-5">
+        <Skeleton className="h-12 w-44 rounded-xl" />
+        <Skeleton className="mt-auto h-14 w-2/3 max-w-72 rounded-2xl" />
+        <Skeleton className="ml-auto h-14 w-3/5 max-w-60 rounded-2xl" />
+        <Skeleton className="h-12 w-full rounded-xl" />
+      </div>
+    )
   }
-
-  return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-4xl content-start gap-14 px-6 py-7 sm:px-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <Brand />
-        <Button variant="outline" className="h-11 px-4" disabled={pending} onClick={() => void signOut()}>
-          <LogOut aria-hidden="true" /> {pending ? "Signing out…" : "Sign out"}
-        </Button>
-      </header>
-      <section className="grid gap-5 rounded-2xl border border-white/10 bg-card p-6 sm:p-8">
-        <UserAvatar name={user.display_name} />
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight [overflow-wrap:anywhere]">
-            Welcome, {user.display_name}
-          </h1>
-          <p className="mt-2 text-muted-foreground">Your messaging space will open in a future phase.</p>
-        </div>
-        {failed && <p role="alert" className="text-sm text-red-300">Couldn't sign out. Please try again.</p>}
-      </section>
-    </main>
-  )
+  if (!conversation.data || !userId) {
+    return (
+      <div className="grid flex-1 place-items-center">
+        <EmptyState icon={MessageCircleMore} title="Conversation unavailable"
+          description="It may have moved, or you may not have access."
+          action={<div className="flex flex-wrap justify-center gap-2">
+            <Link to="/chat" className="chat-secondary">Back to messages</Link>
+            <Button variant="outline" className="h-10" onClick={() => void conversation.refetch()}>Try again</Button>
+          </div>} />
+      </div>
+    )
+  }
+  return <ChatWindow key={id} conversation={conversation.data} userId={userId} />
 }
