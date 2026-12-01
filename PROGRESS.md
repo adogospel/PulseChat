@@ -122,4 +122,8 @@ The native Windows install and launch remain unverified. Physical Android and iO
 
 ## Session handoff
 
-Run the local stack with `docker compose up --build --wait` and open http://localhost:8080. Validate a native desktop install and launch before tagging a release. Public deployment requires access to the Docker server and an HTTPS endpoint. See [Testing](docs/TESTING.md) and [Deployment](docs/DEPLOYMENT.md).
+The Railway trial deployment is live at https://web-production-947f8446.up.railway.app. PostgreSQL 17 uses a private persistent volume, the backend runs one Uvicorn worker, and Nginx is the sole public ingress.
+
+The public smoke test verified HTTPS, the manifest and service worker, private database connectivity, independent guest cookies, directory search, message delivery and acknowledgements in both directions over WSS, durable history, Origin rejection and refresh rotation. Alembic applied revisions through `0003_guest_accounts`. Railway refused the GitHub source connection because the account lacks access to the repository. The running services were deployed from the committed source with the CLI.
+
+Run the local stack with `docker compose up --build --wait` and open http://localhost:8080. Validate a native desktop install and launch before tagging a release. See [Testing](docs/TESTING.md) and [Deployment](docs/DEPLOYMENT.md).
