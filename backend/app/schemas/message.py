@@ -35,6 +35,22 @@ def nonblank(value: str) -> str:
     return database_text(value)
 
 
+class MessageQuote(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: Annotated[str, BeforeValidator(str)]
+    sender_id: UUID
+    content: str
+
+    @classmethod
+    def from_message(cls, message):
+        return cls(
+            id=str(message.id),
+            sender_id=message.sender_id,
+            content=message.content[:160],
+        )
+
+
 class MessageView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -44,6 +60,7 @@ class MessageView(BaseModel):
     client_message_id: UUID
     content: str
     created_at: datetime
+    reply: MessageQuote | None = None
 
 
 class MessagePage(BaseModel):
@@ -56,6 +73,7 @@ class SendMessage(BaseModel):
 
     conversation_id: UUID
     client_message_id: UUID
+    reply_to_id: MessageCursor | None = None
     content: Annotated[
         str, StringConstraints(min_length=1, max_length=4000), AfterValidator(nonblank)
     ]

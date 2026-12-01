@@ -23,6 +23,10 @@ from app.repositories.user_repository import find_by_identifier, find_user
 from app.schemas.auth import AuthSession, GuestInput, LoginInput, RegisterInput
 from app.schemas.user import PublicUser
 
+GUEST_COOKIE_DAYS = 365
+# A sentinel keeps the column compatible with earlier deployments and SQL range filters.
+GUEST_SESSION_NO_EXPIRY = datetime(9999, 1, 1, tzinfo=UTC)
+
 
 async def register(db: AsyncSession, data: RegisterInput) -> User:
     user = User(
@@ -79,7 +83,12 @@ async def create_guest(
 
 def issue_session(db: AsyncSession, user: User) -> tuple[AuthSession, str, datetime]:
     raw = new_refresh_token()
-    expires = datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    now = datetime.now(UTC)
+    expires = (
+        now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+        if user.email is not None
+        else GUEST_SESSION_NO_EXPIRY
+    )
     db.add(
         RefreshToken(
             user_id=user.id,
@@ -88,7 +97,13 @@ def issue_session(db: AsyncSession, user: User) -> tuple[AuthSession, str, datet
             expires_at=expires,
         )
     )
-    return session_response(user), raw, expires
+    return session_response(user), raw, cookie_expiry(expires, now)
+
+
+def cookie_expiry(deadline: datetime, now: datetime) -> datetime:
+    if deadline == GUEST_SESSION_NO_EXPIRY:
+        return now + timedelta(days=GUEST_COOKIE_DAYS)
+    return deadline
 
 
 async def load_locked_session(
@@ -117,7 +132,7 @@ async def refresh(
             raise InvalidSession
         user, token = session
         now = datetime.now(UTC)
-        if token.expires_at <= now:
+        if token.expires_at != GUEST_SESSION_NO_EXPIRY and token.expires_at <= now:
             raise InvalidSession
 
         if token.revoked_at is not None or not user.is_active:
@@ -129,13 +144,19 @@ async def refresh(
                 user_id=user.id,
                 session_id=token.session_id,
                 token_hash=refresh_digest(replacement),
-                expires_at=token.expires_at,
+                expires_at=GUEST_SESSION_NO_EXPIRY
+                if user.email is None
+                else token.expires_at,
             )
             db.add(successor)
             await db.flush()
             token.revoked_at = now
             token.replaced_by_id = successor.id
-            return session_response(user), replacement, successor.expires_at
+            return (
+                session_response(user),
+                replacement,
+                cookie_expiry(successor.expires_at, now),
+            )
 
     # Commit family revocation even when the response is an authentication error.
     raise InvalidSession

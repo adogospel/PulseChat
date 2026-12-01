@@ -120,7 +120,7 @@ export function MessageList({ conversation, userId }: { conversation: Conversati
   return (
     <div className="relative flex min-h-0 flex-1 bg-[#0b0b0e]">
       <div ref={viewport} onScroll={trackScroll} tabIndex={0} role="region" aria-label="Message history"
-        className="chat-scroll chat-conversation-scroll min-h-0 min-w-0 flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-400/70">
+        className="chat-scroll chat-conversation-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-400/70">
         <div className="mx-auto flex min-h-full w-full max-w-[62rem] flex-col px-3.5 pt-4 pb-5 sm:px-6 sm:pt-5 sm:pb-6">
           {timeline.isLoading && (
             <div role="status" aria-label="Loading messages" className="mt-auto grid gap-3">

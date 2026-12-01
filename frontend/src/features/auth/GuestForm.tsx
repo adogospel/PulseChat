@@ -30,8 +30,8 @@ export function GuestForm({ onBack }: { onBack: () => void }) {
         spellCheck={false} maxLength={30} error={errors.username?.message}
         aria-describedby="guest-username-help" />
       <p id="guest-username-help" className="text-sm text-muted-foreground">
-        People can find you by this username. You can use this profile in this browser until
-        the session expires. Signing out or clearing site data ends your access.
+        People can find you by this username. Your guest account has no fixed expiry.
+        Keep this browser’s site data and stay signed in to access it.
       </p>
       {error && <p role="alert" className="rounded-lg border border-red-400/25 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
       <Button type="submit" disabled={isSubmitting} className="h-12 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500">

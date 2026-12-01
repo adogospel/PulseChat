@@ -26,5 +26,9 @@ class InvalidReadCursor(Exception):
     pass
 
 
+class InvalidReplyTarget(Exception):
+    pass
+
+
 class SessionInactive(Exception):
     pass

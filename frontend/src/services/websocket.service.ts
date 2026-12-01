@@ -247,6 +247,7 @@ function transmit(draft: OptimisticMessage) {
   const id = draft.client_message_id
   const payload: DraftMessage = {
     conversation_id: draft.conversation_id, content: draft.content, client_message_id: id,
+    reply_to_id: draft.reply_to_id,
   }
   const requestId = crypto.randomUUID()
   useChatStore.getState().put({ ...draft, status: "pending", error: undefined })
@@ -261,10 +262,11 @@ function transmit(draft: OptimisticMessage) {
   run.pending.set(id, { requestId, timeout })
 }
 
-export function sendMessage(conversationId: string, content: string) {
+export function sendMessage(conversationId: string, content: string, reply?: OptimisticMessage["reply"]) {
   if (!content.trim() || [...content].length > 4_000 || content.includes("\0")) return
   transmit({
     conversation_id: conversationId, content, client_message_id: crypto.randomUUID(),
+    reply_to_id: reply?.id, reply,
     created_at: new Date().toISOString(), status: "pending",
   })
 }

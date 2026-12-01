@@ -20,7 +20,7 @@ Frames are UTF-8 JSON text. Every frame has `type`, `request_id` and `payload`. 
 
 | Client type | Exact payload fields |
 | --- | --- |
-| `message.send` | `conversation_id` (UUID), `client_message_id` (UUID), `content` (nonblank string, 1–4000 characters) |
+| `message.send` | `conversation_id` (UUID), `client_message_id` (UUID), `content` (nonblank string, 1–4000 characters), optional `reply_to_id` (decimal message ID in the same conversation) |
 | `message.read` | `conversation_id` (UUID), `message_id` (positive decimal BIGINT string in that conversation) |
 | `typing.start`, `typing.stop` | `conversation_id` (UUID) |
 | `ping` | `{}` |
@@ -37,7 +37,7 @@ Frames are UTF-8 JSON text. Every frame has `type`, `request_id` and `payload`. 
 | `error` | `code`, `message` (strings) |
 | `pong` | `{}` |
 
-The [API contract](API.md#messaging) defines message and conversation objects. Error codes include `invalid_event`, `conversation_not_found`, `invalid_read_cursor`, `idempotency_conflict` and `temporarily_unavailable`. Sender identity is taken from the connection. Reusing a client ID for a different message or conversation is a conflict. A replay of the original command returns the stored message and emits no second broadcast.
+The [API contract](API.md#messaging) defines message and conversation objects. Error codes include `invalid_event`, `conversation_not_found`, `invalid_read_cursor`, `invalid_reply_target`, `idempotency_conflict` and `temporarily_unavailable`. Sender identity is taken from the connection. Reusing a client ID with a different message, conversation or reply target is a conflict. A replay of the original command returns the stored message and emits no second broadcast.
 
 ## Lifetimes and limits
 

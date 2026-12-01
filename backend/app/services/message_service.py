@@ -2,22 +2,44 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import IdempotencyConflict, InvalidReadCursor
+from app.core.exceptions import (
+    IdempotencyConflict,
+    InvalidReadCursor,
+    InvalidReplyTarget,
+)
 from app.models import Message
 from app.repositories.message_repository import message_page, store_message
-from app.schemas.message import MessagePage, MessageView, ReadMessage, SendMessage
+from app.schemas.message import (
+    MessagePage,
+    MessageQuote,
+    MessageView,
+    ReadMessage,
+    SendMessage,
+)
 from app.services.conversation_service import require_membership
 
 
 async def send_message(db: AsyncSession, user_id: UUID, data: SendMessage):
     await require_membership(db, data.conversation_id, user_id, lock=True)
+    reply = None
+    if data.reply_to_id is not None:
+        reply = await db.get(Message, int(data.reply_to_id))
+        if reply is None or reply.conversation_id != data.conversation_id:
+            raise InvalidReplyTarget
     message, created = await store_message(db, user_id, data)
     if (
         message.conversation_id != data.conversation_id
         or message.content != data.content
+        or message.reply_to_id != (reply.id if reply else None)
     ):
         raise IdempotencyConflict
-    return MessageView.model_validate(message), created
+    return message_view(message, reply), created
+
+
+def message_view(message: Message, reply: Message | None) -> MessageView:
+    return MessageView.model_validate(message).model_copy(
+        update={"reply": MessageQuote.from_message(reply) if reply else None}
+    )
 
 
 async def mark_read(
@@ -50,7 +72,7 @@ async def history(
         after=int(after) if after is not None else None,
         limit=limit + 1,
     )
-    items = [MessageView.model_validate(row) for row in rows[:limit]]
+    items = [message_view(message, reply) for message, reply in rows[:limit]]
     return MessagePage(
         items=items,
         next_cursor=items[-1].id if len(rows) > limit else None,

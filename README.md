@@ -7,6 +7,7 @@ PulseChat is a mobile-first app for private, real-time messaging. It combines a 
 - Username-only guest access, optional account registration, profile settings and session restoration.
 - One-to-one conversations, contact search, unread counts and cursor-paged history.
 - Native WebSocket delivery, typing, presence, read receipts and reconnect catch-up.
+- Searchable emoji picker and message replies by swipe or a reply button.
 - Optimistic sending with safe retry. Unsaved drafts stay in memory while the tab is open.
 - Installable PWA, offline app shell and user-controlled updates.
 
@@ -60,7 +61,7 @@ In `frontend`, run `npm ci` and `npm run dev`. Open http://localhost:5173. The p
 
 ## Join as a guest
 
-On the sign-in screen, choose **Continue as guest** and pick a unique username. Other signed-in users can find it in Contacts while the session is active. Guests can chat and edit their profiles. The default guest session lasts seven days in the browser that created it. Signing out, session expiry or clearing site data ends access to that guest profile. PostgreSQL retains the user record and conversation history. Use a regular account for sign-in across devices. Registration does not currently verify email ownership.
+On the sign-in screen, choose **Continue as guest** and pick a unique username. Other signed-in users can find it in Contacts while the session is active. Guests can chat and edit their profiles. PulseChat sets no fixed server expiry for guest sessions. The browser cookie is renewed whenever the session refreshes. Signing out or clearing site data ends access to that guest profile. PostgreSQL retains the user record and conversation history. Use a regular account for sign-in across devices. Registration does not currently verify email ownership.
 
 ## Deploy and operate
 

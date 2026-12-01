@@ -128,6 +128,47 @@ async def test_durable_exchange_idempotency_and_concurrent_order(
         ).status_code == 422
 
 
+async def test_replies_are_durable_idempotent_and_confined_to_one_conversation(
+    client, sockets, ticket_for
+):
+    alice, alice_auth = await new_user(client)
+    bob, bob_auth = await new_user(client)
+    carol, _ = await new_user(client)
+    chat = (await open_chat(client, bob, alice_auth)).json()["id"]
+    other = (await open_chat(client, carol, alice_auth)).json()["id"]
+    async with (
+        sockets(await ticket_for(alice_auth)) as sender,
+        sockets(await ticket_for(bob_auth)) as peer,
+    ):
+        request = await sender.send("message.send", draft(chat, "Original 👍"))
+        original = (await sender.receive("message.ack", request))["message"]
+        await peer.receive("message.new")
+        payload = {**draft(chat, "Reply ❤️"), "reply_to_id": original["id"]}
+        request = await peer.send("message.send", payload)
+        saved = (await peer.receive("message.ack", request))["message"]
+        assert saved["reply"] == {
+            "id": original["id"],
+            "sender_id": alice["id"],
+            "content": "Original 👍",
+        }
+        latest = await client.get(
+            f"{BASE}/conversations/{chat}/messages",
+            headers=alice_auth,
+            params={"limit": 1},
+        )
+        assert latest.json()["items"] == [saved]
+        request = await peer.send("message.send", payload)
+        assert (await peer.receive("message.ack", request))["message"] == saved
+        request = await peer.send("message.send", {**payload, "reply_to_id": None})
+        assert (await peer.receive("error", request))["code"] == "idempotency_conflict"
+        request = await sender.send(
+            "message.send", {**draft(other), "reply_to_id": original["id"]}
+        )
+        assert (await sender.receive("error", request))[
+            "code"
+        ] == "invalid_reply_target"
+
+
 async def test_read_cursor_is_monotone_and_unread_is_authoritative(
     client, sockets, ticket_for
 ):

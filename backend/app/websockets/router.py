@@ -15,6 +15,7 @@ from app.core.exceptions import (
     ConversationUnavailable,
     IdempotencyConflict,
     InvalidReadCursor,
+    InvalidReplyTarget,
     SessionInactive,
 )
 from app.db.session import AsyncSessionLocal
@@ -36,6 +37,10 @@ ERROR_CODES = {
     ConversationUnavailable: ("conversation_not_found", "Conversation not found"),
     IdempotencyConflict: ("idempotency_conflict", "Client message ID is already used"),
     InvalidReadCursor: ("invalid_read_cursor", "Message is outside this conversation"),
+    InvalidReplyTarget: (
+        "invalid_reply_target",
+        "Reply target is outside this conversation",
+    ),
 }
 
 
@@ -82,6 +87,7 @@ async def receiver(socket: WebSocket, connection: Connection, sessions) -> int:
             ConversationUnavailable,
             IdempotencyConflict,
             InvalidReadCursor,
+            InvalidReplyTarget,
         ) as failure:
             code, detail = ERROR_CODES[type(failure)]
             connection.push(

@@ -39,4 +39,4 @@ A page's `next_cursor` is the last included ID when more rows are available. Oth
 
 A directory user has `id`, `username`, `display_name` and nullable `avatar_url`. A conversation summary has `id`, `created_at`, `peer` (directory user plus `online` and nullable `last_seen_at`), nullable `last_message`, integer `unread_count`, nullable `last_read_message_id` and nullable `peer_last_read_message_id`.
 
-A message has `id` (decimal BIGINT string), `conversation_id`, `sender_id`, `client_message_id` (UUID strings), `content` and `created_at`. Read cursor fields use the same decimal string format. Timestamps are UTC ISO 8601. See [WebSocket protocol](WEBSOCKET_PROTOCOL.md) for write commands.
+A message has `id` (decimal BIGINT string), `conversation_id`, `sender_id`, `client_message_id` (UUID strings), `content` and `created_at`. History includes a nullable `reply` with the quoted message's ID, sender ID and up to 160 characters of text. Read cursor fields use the same decimal string format. Timestamps are UTC ISO 8601. See [WebSocket protocol](WEBSOCKET_PROTOCOL.md) for write commands.

@@ -3,15 +3,21 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.models import Message
 from app.schemas.message import SendMessage
 
 
 async def store_message(db: AsyncSession, sender_id: UUID, data: SendMessage):
+    reply_id = int(data.reply_to_id) if data.reply_to_id is not None else None
     created = await db.scalar(
         insert(Message)
-        .values(sender_id=sender_id, **data.model_dump())
+        .values(
+            sender_id=sender_id,
+            reply_to_id=reply_id,
+            **data.model_dump(exclude={"reply_to_id"}),
+        )
         .on_conflict_do_nothing(constraint="uq_messages_sender_client")
         .returning(Message)
     )
@@ -34,11 +40,23 @@ async def message_page(
     before: int | None,
     after: int | None,
     limit: int,
-) -> list[Message]:
-    query = select(Message).where(Message.conversation_id == conversation_id)
+) -> list[tuple[Message, Message | None]]:
+    quoted = aliased(Message)
+    query = (
+        select(Message, quoted)
+        .outerjoin(
+            quoted,
+            (quoted.id == Message.reply_to_id)
+            & (quoted.conversation_id == Message.conversation_id),
+        )
+        .where(Message.conversation_id == conversation_id)
+    )
     if before is not None:
         query = query.where(Message.id < before)
     if after is not None:
         query = query.where(Message.id > after)
     order = Message.id.asc() if after is not None else Message.id.desc()
-    return list(await db.scalars(query.order_by(order).limit(limit)))
+    return [
+        (item, reply)
+        for item, reply in await db.execute(query.order_by(order).limit(limit))
+    ]

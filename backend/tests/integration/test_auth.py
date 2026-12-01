@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from app.core.config import settings
 from app.core.security import refresh_digest, verify_password
 from app.models import RefreshToken, User
+from app.services.auth_service import GUEST_SESSION_NO_EXPIRY
 
 AUTH = "/api/v1/auth"
 COOKIE = "pulsechat_refresh"
@@ -55,6 +56,16 @@ async def test_guest_identity_and_directory_lifecycle(client, db_sessions, signu
     async with db_sessions() as db:
         stored = await db.get(User, UUID(guest_user["id"]))
         assert stored.email is None and stored.password_hash is None
+        guest_token = await db.scalar(
+            select(RefreshToken).where(RefreshToken.user_id == stored.id)
+        )
+        assert guest_token.expires_at == GUEST_SESSION_NO_EXPIRY
+    async with db_sessions.begin() as db:
+        await db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.id == guest_token.id)
+            .values(expires_at=datetime.now(UTC) + timedelta(days=1))
+        )
 
     search = "/api/v1/users/search"
     params = {"q": guest_name}
@@ -95,6 +106,13 @@ async def test_guest_identity_and_directory_lifecycle(client, db_sessions, signu
         renewed.status_code == 200 and renewed.json()["user"]["id"] == guest_user["id"]
     )
     assert set_cookie_value(renewed) != set_cookie_value(guest)
+    async with db_sessions() as db:
+        successor = await db.scalar(
+            select(RefreshToken).where(
+                RefreshToken.revoked_at.is_(None), RefreshToken.user_id == stored.id
+            )
+        )
+        assert successor.expires_at == GUEST_SESSION_NO_EXPIRY
     assert (await client.post(f"{AUTH}/logout")).status_code == 204
     assert (await client.post(f"{AUTH}/refresh")).status_code == 401
     found = await client.get(search, params=params, headers=bearer(account_session))

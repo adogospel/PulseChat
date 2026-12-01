@@ -120,6 +120,11 @@ The native Windows install and launch remain unverified. Physical Android and iO
 - Guest and regular usernames share a unique namespace. A guest uses a rotating browser session, appears in directory search while the session is valid and keeps the same conversation membership controls.
 - Verification passed with 32 Pytest tests, 20 Vitest tests, Ruff, ESLint, Vite and local Docker. Three local guests exercised directory search, message send, acknowledgement, persistence, session refresh and denial of history to a non-member through Nginx.
 
+## Composer and guest-session update
+
+- The composer provides a searchable catalog of 1,870 emojis and touch replies with an accessible reply button.
+- Revision `0004_replies_guest_sessions` adds optional conversation-scoped reply links without updating existing rows. Active guest sessions lose their fixed server deadline the next time they successfully refresh. The browser refresh cookie renews for up to 365 days. Password sessions retain their configured deadlines.
+
 ## Session handoff
 
 The Railway trial deployment is live at https://web-production-947f8446.up.railway.app. PostgreSQL 17 uses a private persistent volume, the backend runs one Uvicorn worker, and Nginx is the sole public ingress.
