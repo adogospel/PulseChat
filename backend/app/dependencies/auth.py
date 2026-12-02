@@ -51,6 +51,15 @@ async def current_user(
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
+async def optional_user(db: Database, credentials: BearerCredentials) -> User | None:
+    return (
+        await current_user(db, verified_identity(credentials)) if credentials else None
+    )
+
+
+OptionalUser = Annotated[User | None, Depends(optional_user)]
+
+
 def require_frontend_origin(request: Request) -> None:
     if request.headers.getlist("origin") != [settings.FRONTEND_ORIGIN]:
         raise HTTPException(status_code=403, detail="Origin not allowed")

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { SaveRecoveryKey } from "@/features/auth/SaveRecoveryKey"
+import { PulseLinkDialog } from "@/features/conversations/PulseLinkDialog"
 import { authErrorMessage, listDevices, regenerateRecoveryKey, revokeDevices, rotatePulseId } from "@/services/auth.service"
 import { useAuthStore } from "@/stores/auth.store"
 import type { PublicUser } from "@/types/user.types"
@@ -11,7 +12,7 @@ import type { PublicUser } from "@/types/user.types"
 type Action = { kind: "pulse" | "recovery" | "others" } | { kind: "device"; id: string }
 
 const decisions = {
-  pulse: ["Renew PulseID", "The old PulseID stops working immediately. Your existing conversations stay available."],
+  pulse: ["Renew PulseID", "The old PulseID stops working immediately. Your conversations and PulseLinks stay available."],
   recovery: ["Generate a recovery key", "Save the new key now. It replaces any previous key and only appears on this screen."],
   others: ["Sign out other devices", "This device stays signed in. Other devices lose access immediately."],
   device: ["Sign out this device", "This device loses access immediately. This action does not remove any messages."],
@@ -24,6 +25,7 @@ export function IdentitySettings({ user }: { user: PublicUser }) {
   const [feedback, setFeedback] = useState("")
   const [pending, setPending] = useState(false)
   const [showDevices, setShowDevices] = useState(false)
+  const [showSharing, setShowSharing] = useState(false)
   const devices = useQuery({
     queryKey: ["identity-sessions", user.id],
     enabled: showDevices,
@@ -82,9 +84,11 @@ export function IdentitySettings({ user }: { user: PublicUser }) {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void share(false)}>Copy PulseID</Button>
           {"share" in navigator && <Button variant="outline" onClick={() => void share(true)}>Share</Button>}
+          <Button variant="outline" onClick={() => setShowSharing(true)}>PulseLink &amp; PulseQR</Button>
           <Button variant="ghost" onClick={() => confirm({ kind: "pulse" })}>Renew PulseID</Button>
         </div>
         {feedback && <p role="status" className="text-sm text-zinc-300">{feedback}</p>}
+        {showSharing && <PulseLinkDialog onClose={() => setShowSharing(false)} />}
       </section>
       {user.email === null && <section className={section} aria-labelledby="pulse-recovery-heading">
         <h3 id="pulse-recovery-heading" className="font-semibold">PulseRecovery</h3>

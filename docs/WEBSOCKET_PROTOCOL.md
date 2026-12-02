@@ -58,4 +58,6 @@ Creation goes through REST request acceptance. Existing conversations retain the
 
 `conversation.lifecycle` signals a changed conversation to the affected devices. Its payload includes `conversation_id`, `discard_history`, `expired` and nullable `hidden_through`. Both participants receive the event after closure, expiration, a retention proposal, a decision or creation through a PulseLink. Archiving, clearing history and muting requests send the event only to the caller’s devices. Clients refresh conversation summaries and pending proposals. A discard event removes cached content immediately. Reconnect refreshes the lifecycle before replaying history.
 
+Redeeming a single-use invitation emits the existing `conversation.lifecycle` event after commit. A reusable contact link creates a standard request and emits `requests.updated`. Opening and previewing either link emits no event.
+
 Message, receipt and typing commands fail with `conversation_read_only` after closure or expiration, including on existing sockets. A recipient’s own clear-history watermark applies to old message IDs and quoted previews. The browser estimates elapsed time from `server_time`. PostgreSQL makes the authorization decision.

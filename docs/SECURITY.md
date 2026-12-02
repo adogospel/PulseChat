@@ -52,6 +52,12 @@ The review covers object-level access, staff privilege separation, session revoc
 - Database conflict guards remain present under Python optimization. Staff user and report filters use SQLAlchemy parameters. The interface renders evidence as text and private responses are marked `no-store`. The PWA has no offline fallback for staff routes.
 - The beta uses single-worker, bounded in-memory rate limits. HTTP proxy logs can include client IPs for operational diagnosis. The database audit table is writable by the application role and is not an immutable external audit store. Backups may retain data until the configured retention expires. A public domain still needs live Turnstile testing and operational review of trusted proxy addressing.
 
+## PulseLink and PulseQR
+
+Share and encode the fragment forms `/p#CODE` and `/invite#TOKEN`. Browsers leave the fragment out of HTTP requests. The app sends a code only in a POST body to its own origin. Nginx redacts paths under the compatibility routes `/p/:code` and `/invite/:token` from access logs. Avoid logging raw request URLs at a proxy in front of Nginx or recording request bodies. The app sets a no-referrer policy and keeps link pages free of third-party resources. Turnstile still runs where required during guest creation, link creation and contact requests.
+
+Keep invitation URLs and their QR images private. A recipient needs a valid session, explicit confirmation and permission to connect. The public preview exposes the display name and username only for a public profile. QR scanning decodes images and camera frames locally, validates the site's origin and link route, and waits for confirmation before navigating. Nginx grants camera access to the app's origin. The browser prompts when the user starts scanning.
+
 ## PulseTemp retention and restores
 
 Both participants must accept any timed or deletion terms. Closing stops sending and leaves the agreed retention in place. Blocking removes the relationship’s ability to exchange messages. Archiving changes the caller’s inbox. Clearing the caller’s history hides messages and quoted previews on their devices, and the other participant retains their view.

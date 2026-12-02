@@ -227,7 +227,7 @@ async def test_participant_controls_reopening_and_private_history_boundary(
 
 
 async def test_pulselink_single_use_preview_and_revocation(client):
-    owner, owner_auth = await new_user(client)
+    _, owner_auth = await new_user(client)
     _, first = await new_user(client)
     _, second = await new_user(client)
     created = await client.post(
@@ -239,7 +239,8 @@ async def test_pulselink_single_use_preview_and_revocation(client):
     active = (await client.get(LINKS, headers=owner_auth)).json()
     assert active and "token" not in active[0]
     preview = await client.post(f"{LINKS}/preview", json=token, headers=first)
-    assert preview.json()["sender"]["id"] == owner["id"]
+    assert preview.status_code == 200
+    assert preview.json()["sender"] is None
     assert preview.json()["terms"]["mode"] == "ephemeral"
     assert (
         await client.post(f"{LINKS}/accept", json=token, headers=owner_auth)

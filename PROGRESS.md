@@ -173,7 +173,7 @@ Run the local stack with `docker compose up --build --wait` and open http://loca
 - Before beta invitation, configure the HTTPS origin, staff TOTP encryption key, live Turnstile keys and support inbox. Verify Turnstile on the intended domain, browser-native PWA installation and target-device behavior. The local browser automation runtime failed to initialize, so native app launch was not rechecked. Review the policy drafts before commercial use. See [deployment](docs/DEPLOYMENT.md), [security](docs/SECURITY.md) and [testing](docs/TESTING.md).
 - The next entry point is a separately authorized controlled beta rollout. Changes for 1.2 require their own scope.
 
-## PulseChat 1.2 — Blocks 1 and 2 — PulseLink, PulseTemp and conversation control
+## PulseChat 1.2 — Initial PulseTemp and conversation control implementation
 
 **Status: COMPLETE for local validation.**
 
@@ -185,3 +185,14 @@ Run the local stack with `docker compose up --build --wait` and open http://loca
 - Docker Desktop returned an engine error. Runtime tests used an isolated PostgreSQL 17.12 instance and local Uvicorn. The Compose configuration passed static validation.
 - A restore requires a trustworthy current retention checkpoint before the restored database can serve application traffic. The application cannot remove copies outside PulseChat or erase backups before their scheduled expiry.
 - The next entry point is Block 3 once its requirements are supplied. See [API](docs/API.md), [WebSocket](docs/WEBSOCKET_PROTOCOL.md), [database](docs/DATABASE.md), and [security and restore procedure](docs/SECURITY.md#pulsetemp-retention-and-restores).
+
+## PulseChat 1.2 — Block 1 — PulseLink and PulseQR
+
+**Status: COMPLETE for local validation.**
+
+- The Contact Sharing Center is available from Settings and Contacts. It supports a reusable contact link, revocable single-use invitations, PulseID copy, clipboard and Web Share actions, PNG download, image import and camera scanning. New guests and people recovering an identity return to the same link before confirming.
+- Contact links create standard pending requests. Individual invitations enforce expiry, consent and one-time consumption in PostgreSQL. Both respect privacy, blocks and suspensions. Generated links and QR codes use URL fragments, and private profiles have generic previews.
+- Revision `0009_contact_sharing` preserved an identity and an invitation seeded at revision 0008. Alembic reported no schema drift. Existing conversation and message tables are untouched by this migration.
+- 53 backend and 35 frontend tests passed. TypeScript, Vite, the PWA build, ESLint, Ruff, OpenAPI and the Compose configuration passed. Docker's engine returned HTTP 500, so runtime checks used local Uvicorn and isolated PostgreSQL 17.12 databases.
+- Edge verified desktop clipboard fallback and PNG download, guest onboarding through an invitation in a mobile viewport, a two-way message exchange, the consumed-link screen, recovery back to the original contact link, a sent request, PNG import and rejection of an external URL. The camera check used a synthetic video stream. Web Share was exercised with a test handler, and Turnstile used its local development mode.
+- Block 2 handoff uses the existing `Terms` payload for invitation consent, the standard request workflow, and the existing `conversation.lifecycle` and `requests.updated` events after commit. The next entry point is review of this handoff against the PulseTemp flows already in the repository. See the [API](docs/API.md), [database](docs/DATABASE.md), [WebSocket protocol](docs/WEBSOCKET_PROTOCOL.md), [security](docs/SECURITY.md#pulselink-and-pulseqr), and [test matrix](docs/TESTING.md#pulsechat-12-block-1).

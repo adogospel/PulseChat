@@ -18,6 +18,7 @@ from app.main import app  # noqa: E402
 from app.middleware.rate_limit import (  # noqa: E402
     identity_change_limit,
     login_limit,
+    pulse_link_limit,
     recovery_limit,
     register_limit,
 )
@@ -56,6 +57,7 @@ async def client(db_sessions) -> AsyncIterator[AsyncClient]:
     register_limit.attempts.clear()
     recovery_limit.attempts.clear()
     identity_change_limit.attempts.clear()
+    pulse_link_limit.attempts.clear()
     abuse.challenge_flags.clear()
     for limiter in (
         abuse.identities,

@@ -8,9 +8,9 @@ import { SafetyDialog, type SafetyAction } from "@/features/safety/SafetyDialog"
 import { decideRequest, listRequests, markRequestsSeen, safetyError } from "@/services/safety.service"
 import { permanent, retentionLabel } from "@/types/lifecycle.types"
 
-export function RequestsPanel() {
-  const [open, setOpen] = useState(false)
-  const [incoming, setIncoming] = useState(true)
+export function RequestsPanel({ showSent = false }: { showSent?: boolean }) {
+  const [open, setOpen] = useState(showSent)
+  const [incoming, setIncoming] = useState(!showSent)
   const [dialog, setDialog] = useState<SafetyAction>()
   const query = useQueryClient()
   const navigate = useNavigate()

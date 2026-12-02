@@ -23,16 +23,19 @@ class Privacy(BaseModel):
     share_last_seen: bool
 
 
-class RequestInput(BaseModel):
+class RequestMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    user_id: UUID
     introduction: Annotated[
         str,
         StringConstraints(strip_whitespace=True, min_length=1, max_length=300),
         AfterValidator(database_text),
     ]
     challenge: Challenge | None = None
+
+
+class RequestInput(RequestMessage):
+    user_id: UUID
     terms: Terms | None = None
 
 

@@ -11,6 +11,7 @@ from app.models import (
     Conversation,
     ConversationRequest,
     Message,
+    PulseLink,
     Report,
     RequestMute,
     User,
@@ -36,7 +37,7 @@ from app.schemas.safety import (
     RequestView,
 )
 from app.services.abuse import budget, contacts, reports
-from app.services.conversation_lifecycle import deadline_for
+from app.services.conversation_lifecycle import deadline_for, require_agreement_allowed
 from app.services.conversation_service import get_conversation
 from app.services.turnstile import verify_challenge
 from app.websockets.events import event
@@ -132,7 +133,11 @@ async def mark_requests_seen(db: AsyncSession, viewer: UUID) -> None:
 
 
 async def create_request(
-    db: AsyncSession, user: User, data: RequestInput
+    db: AsyncSession,
+    user: User,
+    data: RequestInput,
+    *,
+    contact_link_id: UUID | None = None,
 ) -> RequestView:
     sender, recipient = user.id, data.user_id
     if sender == recipient:
@@ -144,6 +149,17 @@ async def create_request(
     budget(contacts, str(sender))
     await verify_challenge(data.challenge, "contact")
     await lock_pair(db, sender, recipient)
+    if contact_link_id is not None:
+        link = await db.get(
+            PulseLink, contact_link_id, with_for_update=True, populate_existing=True
+        )
+        if (
+            not link
+            or link.kind != "contact"
+            or link.owner_id != recipient
+            or link.revoked_at
+        ):
+            raise HTTPException(404, "Contact link unavailable")
     peer = await find_user(db, recipient, lock=True)
     if (
         not peer
@@ -155,6 +171,9 @@ async def create_request(
     ):
         raise HTTPException(404, "Recipient unavailable")
     now = await database_time(db)
+    if contact_link_id is not None:
+        await db.refresh(user)
+        await require_agreement_allowed(db, sender, recipient, now)
     request_deadline = now + timedelta(days=7)
     if data.terms:
         deadline_for(data.terms, now)

@@ -106,6 +106,8 @@ and advanced offline message synchronization.
 
 ## PulseLink and PulseTemp
 
-PulseLink creates signed-in, single-use invitations with cryptographically random tokens stored only as digests. The recipient approves the proposed terms before opening a conversation. The initial link is shared in a URL fragment.
+PulseLink provides a reusable contact link and single-use invitations. A contact link opens a standard conversation request. An individual invitation can open a conversation after the recipient signs in and confirms. A recipient can create a guest identity or recover an existing one without losing the shared link. PulseQR encodes the share URL and supports PNG export, camera scanning and image import. Shared URLs use fragments to keep the codes out of HTTP requests. Only the server resolves a code or authorizes an action.
+
+PulseID renewal affects directory lookup only. Link revocation affects new uses. Requests, conversations and messages already created remain available under their existing access rules.
 
 PulseTemp adds consent-based timed closures, ephemeral conversation purge and member-level archives and history boundaries. See [database](docs/DATABASE.md), [API](docs/API.md) and [backup policy](docs/SECURITY.md#pulsetemp-retention-and-restores).

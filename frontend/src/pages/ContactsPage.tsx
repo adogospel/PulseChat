@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import axios from "axios"
-import { ArrowUpRight, Search, SearchX, UsersRound } from "lucide-react"
+import { ArrowUpRight, Link2, ScanLine, Search, SearchX, UsersRound } from "lucide-react"
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
 import { EmptyState } from "@/components/common/EmptyState"
@@ -10,6 +10,7 @@ import { UserAvatar } from "@/components/common/UserAvatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ScanLinkDialog } from "@/features/contact-sharing/ScanLinkDialog"
 import { mergeConversation } from "@/features/conversations/conversations.queries"
 import { PulseLinkDialog } from "@/features/conversations/PulseLinkDialog"
 import { RequestsPanel } from "@/features/safety/RequestsPanel"
@@ -22,10 +23,13 @@ import type { Contact } from "@/services/safety.service"
 
 export function ContactsPage() {
   const [showLink, setShowLink] = useState(false)
+  const [showScanner, setShowScanner] = useState(false)
   const [search, setSearch] = useState("")
   const [safety, setSafety] = useState<SafetyAction>()
   const query = useDebounce(search.trim(), 300)
   const navigate = useNavigate()
+  const location = useLocation()
+  const requestSent = location.state?.requestSent === true
   const directory = useQuery({
     queryKey: ["realtime", "directory", query],
     enabled: query.length >= 2,
@@ -65,9 +69,14 @@ export function ContactsPage() {
             <p className="text-sm text-zinc-400">Find someone to start a conversation.</p>
           </div>
         </div>
-        <Button className="mb-3" variant="outline" onClick={() => setShowLink(true)}>Create PulseLink</Button>
-        <RequestsPanel />
+        <div className="mb-3 flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setShowLink(true)}><Link2 aria-hidden="true" />Share contact</Button>
+          <Button variant="outline" onClick={() => setShowScanner(true)}><ScanLine aria-hidden="true" />Open link or QR</Button>
+        </div>
+        {requestSent && <p role="status" className="mb-3 text-sm text-indigo-200">Conversation request sent.</p>}
+        <RequestsPanel key={location.key} showSent={requestSent} />
         {showLink && <PulseLinkDialog onClose={() => setShowLink(false)} />}
+        {showScanner && <ScanLinkDialog onClose={() => setShowScanner(false)} />}
         <label htmlFor="contact-search" className="sr-only">Search people</label>
         <div className="relative">
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-zinc-400" />

@@ -8,7 +8,9 @@ import { RecoverForm } from "@/features/auth/RecoverForm"
 
 export function LoginPage() {
   const location = useLocation()
-  const [mode, setMode] = useState<"identity" | "password" | "recover">("identity")
+  const [mode, setMode] = useState<"identity" | "password" | "recover">(
+    location.state?.recover === true ? "recover" : "identity",
+  )
   if (mode === "recover") return (
     <>
       <h1 className="mb-4 text-4xl font-semibold tracking-tight">Recover your identity</h1>

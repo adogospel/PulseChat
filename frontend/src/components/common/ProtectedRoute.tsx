@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 
 import { LoadingScreen } from "@/components/common/LoadingScreen"
+import { isLinkCode } from "@/features/contact-sharing/contact-link"
 import { useAuthStore } from "@/stores/auth.store"
 
 export function SessionRoute({ authenticated }: { authenticated: boolean }) {
@@ -9,8 +10,9 @@ export function SessionRoute({ authenticated }: { authenticated: boolean }) {
   if (status === "loading") return <LoadingScreen />
   if ((status === "authenticated") !== authenticated) {
     const from = location.state?.from
-    const target = from?.pathname === "/invite" && typeof from.hash === "string" && /^#[A-Za-z0-9_-]{43}$/.test(from.hash)
-      ? { pathname: "/invite", hash: from.hash as string }
+    const target = (from?.pathname === "/invite" || from?.pathname === "/p")
+      && typeof from.hash === "string" && from.hash.startsWith("#") && isLinkCode(from.hash.slice(1))
+      ? { pathname: from.pathname as string, hash: from.hash as string }
       : "/chat"
     return <Navigate replace to={authenticated ? "/login" : target} />
   }
