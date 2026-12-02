@@ -26,12 +26,14 @@ export const serverEventSchema = z.discriminatedUnion("type", [
     payload: z.object({ conversation_id: conversationId, user_id: userId, message_id: messageIdSchema }) }),
   z.object({ type: z.literal("conversation.updated"), request_id: requestId,
     payload: z.object({ conversation: conversationSchema }) }),
+  z.object({ type: z.literal("requests.updated"), request_id: requestId, payload: z.object({}) }),
+  z.object({ type: z.literal("relationship.updated"), request_id: requestId, payload: z.object({ user_id: userId }) }),
   z.object({ type: z.literal("presence.updated"), request_id: requestId,
     payload: z.object({ user_id: userId, online: z.boolean(), last_seen_at: z.string().nullable() }) }),
   z.object({ type: z.literal("typing.updated"), request_id: requestId,
     payload: z.object({ conversation_id: conversationId, user_id: userId, is_typing: z.boolean() }) }),
   z.object({ type: z.literal("error"), request_id: requestId,
-    payload: z.object({ code: z.string(), message: z.string() }) }),
+    payload: z.object({ code: z.string(), message: z.string(), retry_after: z.number().positive().optional(), challenge_required: z.boolean().optional() }) }),
   z.object({ type: z.literal("pong"), request_id: requestId, payload: z.object({}) }),
 ])
 

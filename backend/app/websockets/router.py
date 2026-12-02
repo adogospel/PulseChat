@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import settings
 from app.core.exceptions import (
+    ContactRestricted,
     ConversationUnavailable,
     IdempotencyConflict,
     InvalidReadCursor,
@@ -20,6 +21,7 @@ from app.core.exceptions import (
 )
 from app.db.session import AsyncSessionLocal
 from app.schemas.websocket import client_event
+from app.services.abuse import MessageRestricted, suspend_sender
 from app.websockets.events import event
 from app.websockets.handlers import handle, require_active
 from app.websockets.manager import (
@@ -34,6 +36,7 @@ from app.websockets.security import PROTOCOL, tickets
 router = APIRouter()
 logger = logging.getLogger(__name__)
 ERROR_CODES = {
+    ContactRestricted: ("contact_restricted", "This conversation is read-only"),
     ConversationUnavailable: ("conversation_not_found", "Conversation not found"),
     IdempotencyConflict: ("idempotency_conflict", "Client message ID is already used"),
     InvalidReadCursor: ("invalid_read_cursor", "Message is outside this conversation"),
@@ -83,7 +86,27 @@ async def receiver(socket: WebSocket, connection: Connection, sessions) -> int:
             await handle(connection, message, sessions)
         except SessionInactive:
             return 4401
+        except MessageRestricted as restricted:
+            if restricted.suspend:
+                async with sessions.begin() as db:
+                    await suspend_sender(db, connection.user_id)
+            connection.push(
+                event(
+                    "error",
+                    {
+                        "code": "message_cooldown",
+                        "message": (
+                            f"Wait {restricted.retry_after} seconds "
+                            "before sending another message."
+                        ),
+                        "retry_after": restricted.retry_after,
+                        "challenge_required": restricted.challenge,
+                    },
+                    message.request_id,
+                )
+            )
         except (
+            ContactRestricted,
             ConversationUnavailable,
             IdempotencyConflict,
             InvalidReadCursor,

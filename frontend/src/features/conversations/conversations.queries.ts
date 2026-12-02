@@ -84,9 +84,9 @@ export function mergeConversation(conversation: Conversation) {
   if (!known) void queryClient.invalidateQueries({ queryKey: listKey })
 }
 
-export async function refreshConversationQueries() {
+export async function refreshConversationQueries(throwOnError = false) {
   await Promise.all([
-    queryClient.invalidateQueries({ queryKey: listKey }),
-    queryClient.invalidateQueries({ queryKey: ["realtime", "conversation"] }),
+    queryClient.invalidateQueries({ queryKey: listKey }, { throwOnError }),
+    queryClient.invalidateQueries({ queryKey: ["realtime", "conversation"] }, { throwOnError }),
   ])
 }

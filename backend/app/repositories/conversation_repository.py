@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.models import Conversation, ConversationMember, Message, User
+from app.repositories.safety_repository import blocked_between
 
 
 async def find_member(
@@ -64,6 +65,15 @@ async def create_direct(
     return existing, False
 
 
+async def find_direct(db: AsyncSession, user_id: UUID, peer_id: UUID) -> UUID | None:
+    low, high = sorted((user_id, peer_id))
+    return await db.scalar(
+        select(Conversation.id).where(
+            Conversation.user_low_id == low, Conversation.user_high_id == high
+        )
+    )
+
+
 async def conversation_rows(
     db: AsyncSession,
     user_id: UUID,
@@ -94,7 +104,15 @@ async def conversation_rows(
         .scalar_subquery()
     )
     query = (
-        select(Conversation, ConversationMember, peer_member, User, latest, unread)
+        select(
+            Conversation,
+            ConversationMember,
+            peer_member,
+            User,
+            latest,
+            unread,
+            blocked_between(user_id, User.id),
+        )
         .select_from(ConversationMember)
         .join(Conversation, Conversation.id == ConversationMember.conversation_id)
         .join(
@@ -115,7 +133,9 @@ async def conversation_rows(
     return (await db.execute(query)).all()
 
 
-async def find_peers(db: AsyncSession, user_id: UUID) -> list[UUID]:
+async def find_peers(
+    db: AsyncSession, user_id: UUID, *, unblocked: bool = False
+) -> list[UUID]:
     mine = aliased(ConversationMember)
     query = (
         select(ConversationMember.user_id)
@@ -123,4 +143,6 @@ async def find_peers(db: AsyncSession, user_id: UUID) -> list[UUID]:
         .where(mine.user_id == user_id, ConversationMember.user_id != user_id)
         .distinct()
     )
+    if unblocked:
+        query = query.where(~blocked_between(user_id, ConversationMember.user_id))
     return list(await db.scalars(query))

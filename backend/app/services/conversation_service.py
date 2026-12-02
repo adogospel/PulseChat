@@ -3,14 +3,15 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConversationUnavailable, InvalidPeer
+from app.core.exceptions import ContactRestricted, ConversationUnavailable, InvalidPeer
 from app.repositories.conversation_repository import (
     conversation_rows,
-    create_direct,
     find_conversation_peer,
+    find_direct,
     find_member,
     lock_conversation,
 )
+from app.repositories.safety_repository import is_blocked, lock_pair
 from app.repositories.user_repository import find_user
 from app.schemas.conversation import (
     ConversationPage,
@@ -41,7 +42,7 @@ async def conversation_peer(db: AsyncSession, conversation_id: UUID, user_id: UU
 
 
 def make_view(row, online: Callable[[UUID], bool]) -> ConversationView:
-    conversation, member, peer_member, peer, last_message, unread = row
+    conversation, member, peer_member, peer, last_message, unread, blocked = row
     return ConversationView(
         id=conversation.id,
         created_at=conversation.created_at,
@@ -50,9 +51,12 @@ def make_view(row, online: Callable[[UUID], bool]) -> ConversationView:
             username=peer.username,
             display_name=peer.display_name,
             avatar_url=peer.avatar_url,
-            online=online(peer.id),
-            last_seen_at=peer.last_seen_at,
+            online=not blocked and peer.share_online and online(peer.id),
+            last_seen_at=peer.last_seen_at
+            if not blocked and peer.share_last_seen
+            else None,
         ),
+        can_message=not blocked,
         last_message=MessageView.model_validate(last_message) if last_message else None,
         unread_count=unread,
         last_read_message_id=str(member.last_read_message_id)
@@ -103,16 +107,20 @@ async def open_conversation(
 ):
     if user_id == peer_id:
         raise InvalidPeer
+    conversation_id = await find_direct(db, user_id, peer_id)
+    if conversation_id is None:
+        raise ContactRestricted
     peer = await find_user(db, peer_id)
     if peer is None or not peer.is_active:
         raise InvalidPeer
+    return await get_conversation(db, user_id, conversation_id, online)
 
-    conversation_id, created = await create_direct(db, user_id, peer_id)
-    mine = await get_conversation(db, user_id, conversation_id, online)
-    theirs = (
-        await get_conversation(db, peer_id, conversation_id, online)
-        if created
-        else None
-    )
-    await db.commit()
-    return mine, theirs
+
+async def require_contact(
+    db: AsyncSession, conversation_id: UUID, user_id: UUID
+) -> UUID:
+    peer = await conversation_peer(db, conversation_id, user_id)
+    await lock_pair(db, peer, user_id)
+    if await is_blocked(db, peer, user_id):
+        raise ContactRestricted
+    return peer

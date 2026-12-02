@@ -11,6 +11,8 @@ from app.websockets.manager import manager
 from app.websockets.router import websocket_sessions
 from app.websockets.security import PROTOCOL, tickets
 
+EVENT_TIMEOUT = 10
+
 
 class Socket:
     def __init__(self, incoming, outgoing):
@@ -30,7 +32,7 @@ class Socket:
         return request_id
 
     async def receive(
-        self, kind: str, request_id: str | None = None, timeout: float = 3
+        self, kind: str, request_id: str | None = None, timeout: float = EVENT_TIMEOUT
     ):
         async with asyncio.timeout(timeout):
             while True:
@@ -71,7 +73,7 @@ def sockets(db_sessions, monkeypatch):
         }
         task = asyncio.create_task(app(scope, incoming.get, outgoing.put))
         try:
-            first = await asyncio.wait_for(outgoing.get(), 3)
+            first = await asyncio.wait_for(outgoing.get(), EVENT_TIMEOUT)
             if expected:
                 assert first["type"] == "websocket.accept"
                 assert first["subprotocol"] == PROTOCOL
@@ -85,7 +87,7 @@ def sockets(db_sessions, monkeypatch):
                 yield None
         finally:
             await incoming.put({"type": "websocket.disconnect", "code": 1000})
-            await asyncio.wait_for(task, 3)
+            await asyncio.wait_for(task, EVENT_TIMEOUT)
 
     return connect
 

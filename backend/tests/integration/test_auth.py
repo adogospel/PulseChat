@@ -73,10 +73,17 @@ async def test_guest_identity_and_directory_lifecycle(client, db_sessions, signu
     assert [entry["id"] for entry in found.json()] == [guest_user["id"]]
     conversations = "/api/v1/conversations"
     opened = await client.post(
-        conversations, json={"user_id": account["id"]}, headers=bearer(guest)
+        "/api/v1/safety/requests",
+        json={"user_id": account["id"], "introduction": "Hello"},
+        headers=bearer(guest),
     )
     assert opened.status_code == 201
-    history = f"{conversations}/{opened.json()['id']}/messages"
+    accepted = await client.post(
+        f"/api/v1/safety/requests/{opened.json()['id']}/accept",
+        headers=bearer(account_session),
+    )
+    assert accepted.status_code == 200
+    history = f"{conversations}/{accepted.json()['conversation_id']}/messages"
     assert (
         await client.get(history, headers=bearer(account_session))
     ).status_code == 200

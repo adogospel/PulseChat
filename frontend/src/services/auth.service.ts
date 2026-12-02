@@ -22,7 +22,7 @@ export function activateSession(data: AuthSession) {
   useAuthStore.getState().setSession(data, true)
 }
 
-async function openSession(endpoint: string, input: LoginInput | { username: string } | { key: string }) {
+async function openSession(endpoint: string, input: LoginInput | { username: string; challenge?: string } | { key: string }) {
   return withSessionCookie(async () => (await authApi.post<IdentitySession>(endpoint, input)).data)
 }
 
@@ -30,8 +30,8 @@ export async function login(input: LoginInput) {
   await withSessionCookie(async () => activateSession((await authApi.post<AuthSession>("/auth/login", input)).data))
 }
 
-export function continueAsGuest(username: string) {
-  return openSession("/auth/guest", { username })
+export function continueAsGuest(username: string, challenge?: string) {
+  return openSession("/auth/guest", { username, challenge })
 }
 
 export function recoverIdentity(key: string) {

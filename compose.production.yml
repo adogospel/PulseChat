@@ -9,7 +9,11 @@ services:
       ENVIRONMENT: production
       FRONTEND_ORIGIN: ${PULSECHAT_ORIGIN:?Set PULSECHAT_ORIGIN to the public HTTPS origin}
       FORWARDED_ALLOW_IPS: ${PULSECHAT_INGRESS_SUBNET:-172.30.240.0/28}
-    networks: !override [ingress, data]
+    networks: !override
+      ingress:
+      data:
+      egress:
+        gw_priority: 1
 
   frontend:
     ports: !override
@@ -34,3 +38,5 @@ networks:
         - subnet: ${PULSECHAT_INGRESS_SUBNET:-172.30.240.0/28}
   data:
     internal: true
+  egress:
+    driver: bridge

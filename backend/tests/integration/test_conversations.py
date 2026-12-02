@@ -23,12 +23,31 @@ async def new_user(client, name=None):
     )
     assert logged.status_code == 200
     headers = {"Authorization": f"Bearer {logged.json()['access_token']}"}
+    if not hasattr(client, "test_identities"):
+        client.test_identities = {}
+    client.test_identities[registered.json()["id"]] = headers
     return registered.json(), headers
 
 
 async def open_chat(client, peer, auth):
-    return await client.post(
+    existing = await client.post(
         f"{BASE}/conversations", headers=auth, json={"user_id": peer["id"]}
+    )
+    if existing.status_code != 403:
+        return existing
+    request = await client.post(
+        f"{BASE}/safety/requests",
+        headers=auth,
+        json={"user_id": peer["id"], "introduction": "Hello from the integration test"},
+    )
+    assert request.status_code == 201
+    accepted = await client.post(
+        f"{BASE}/safety/requests/{request.json()['id']}/accept",
+        headers=client.test_identities[peer["id"]],
+    )
+    assert accepted.status_code == 200
+    return await client.get(
+        f"{BASE}/conversations/{accepted.json()['conversation_id']}", headers=auth
     )
 
 
@@ -36,11 +55,35 @@ async def test_direct_conversation_is_unique_under_concurrency(client):
     alice, alice_auth = await new_user(client)
     bob, bob_auth = await new_user(client)
     other, other_auth = await new_user(client)
+    assert (
+        await client.post(
+            f"{BASE}/conversations", headers=alice_auth, json={"user_id": bob["id"]}
+        )
+    ).status_code == 403
     pair = await asyncio.gather(
-        open_chat(client, bob, alice_auth), open_chat(client, alice, bob_auth)
+        *(
+            client.post(
+                f"{BASE}/safety/requests",
+                headers=auth,
+                json={"user_id": peer["id"], "introduction": "Hello"},
+            )
+            for auth, peer in ((alice_auth, bob), (bob_auth, alice))
+        )
     )
-    assert sorted(response.status_code for response in pair) == [200, 201]
-    left, right = (response.json() for response in pair)
+    assert sorted(response.status_code for response in pair) == [201, 409]
+    winner = next(response.json() for response in pair if response.status_code == 201)
+    recipient = alice_auth if winner["peer"]["id"] == alice["id"] else bob_auth
+    decisions = await asyncio.gather(
+        *(
+            client.post(
+                f"{BASE}/safety/requests/{winner['id']}/accept", headers=recipient
+            )
+            for _ in range(2)
+        )
+    )
+    assert sorted(response.status_code for response in decisions) == [200, 409]
+    left = (await open_chat(client, bob, alice_auth)).json()
+    right = (await open_chat(client, alice, bob_auth)).json()
     assert left["id"] == right["id"]
     assert left["peer"]["id"] == bob["id"]
     assert right["peer"]["id"] == alice["id"]
@@ -55,7 +98,7 @@ async def test_direct_conversation_is_unique_under_concurrency(client):
     assert "@" not in left["peer"]["username"]
 
     response = await open_chat(client, other, alice_auth)
-    assert response.status_code == 201
+    assert response.status_code == 200
     first = await client.get(f"{BASE}/conversations?limit=1", headers=alice_auth)
     second = await client.get(
         f"{BASE}/conversations",

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://unused@localhost/unused")
+os.environ.setdefault("TURNSTILE_MODE", "development")
 os.environ.setdefault("JWT_SECRET_KEY", uuid4().hex + uuid4().hex)
 
 from app.core.config import settings  # noqa: E402
@@ -20,6 +21,7 @@ from app.middleware.rate_limit import (  # noqa: E402
     recovery_limit,
     register_limit,
 )
+from app.services import abuse  # noqa: E402
 
 
 @pytest.fixture
@@ -54,6 +56,18 @@ async def client(db_sessions) -> AsyncIterator[AsyncClient]:
     register_limit.attempts.clear()
     recovery_limit.attempts.clear()
     identity_change_limit.attempts.clear()
+    abuse.challenge_flags.clear()
+    for limiter in (
+        abuse.identities,
+        abuse.contacts,
+        abuse.directory,
+        abuse.directory_ip,
+        abuse.reports,
+        abuse.messages,
+        abuse.repeated,
+        abuse.escalations,
+    ):
+        limiter.attempts.clear()
     app.dependency_overrides[get_db] = override_db
     try:
         async with AsyncClient(

@@ -1,3 +1,4 @@
+import { queryClient } from "@/app/query-client"
 import { refreshConversationQueries, mergeConversation } from "@/features/conversations/conversations.queries"
 import { addMessages, syncHistory, timelineWatermarks } from "@/features/messages/messages.queries"
 import { publishIncomingMessage } from "@/features/messages/notifications"
@@ -140,6 +141,7 @@ function handleFrame(run: RealtimeRun, socket: WebSocket, signal: AbortSignal, r
       clearTimeout(run.handshake)
       run.ready = true
       useChatStore.getState().setConnection("online")
+      void queryClient.invalidateQueries({ queryKey: ["safety", "requests"] })
       const interval = frame.payload.heartbeat_interval_ms
       run.heartbeat = setInterval(() => {
         if (Date.now() - run.lastReceived > interval * 2.5) {
@@ -164,6 +166,24 @@ function handleFrame(run: RealtimeRun, socket: WebSocket, signal: AbortSignal, r
     case "conversation.updated":
       mergeConversation(frame.payload.conversation)
       break
+    case "requests.updated":
+      void queryClient.invalidateQueries({ queryKey: ["safety", "requests"] })
+      break
+    case "relationship.updated": {
+      const peer = frame.payload.user_id
+      const presence = usePresenceStore.getState()
+      presence.setPresence(peer, { online: false, last_seen_at: null })
+      const masked = usePresenceStore.getState().peers[peer]
+      void refreshConversationQueries(true).then(() => {
+        if (isCurrent(run) && usePresenceStore.getState().peers[peer] === masked) {
+          usePresenceStore.getState().forgetPresence(peer)
+        }
+      }).catch(() => {
+        // Keep presence hidden until a fresh server update.
+      })
+      void queryClient.invalidateQueries({ queryKey: ["realtime", "directory"] })
+      break
+    }
     case "presence.updated":
       usePresenceStore.getState().setPresence(frame.payload.user_id, frame.payload)
       break
@@ -171,6 +191,11 @@ function handleFrame(run: RealtimeRun, socket: WebSocket, signal: AbortSignal, r
       usePresenceStore.getState().setTyping(frame.payload.conversation_id, frame.payload.is_typing)
       break
     case "error":
+      if (frame.payload.code === "message_cooldown" && frame.payload.retry_after) {
+        const chat = useChatStore.getState()
+        chat.setCooldownUntil(Date.now() + frame.payload.retry_after * 1000)
+        chat.setChallengePending(frame.payload.challenge_required === true)
+      }
       for (const [id, pending] of run.pending) {
         if (pending.requestId === frame.request_id) failPending(run, id, frame.payload.message)
       }
@@ -272,7 +297,9 @@ export function sendMessage(conversationId: string, content: string, reply?: Opt
 }
 
 export function retryMessage(clientId: string) {
-  const draft = useChatStore.getState().optimistic[clientId]
+  const state = useChatStore.getState()
+  if (state.cooldownUntil > Date.now() || state.challengePending) return
+  const draft = state.optimistic[clientId]
   if (draft?.status === "failed") transmit(draft)
 }
 

@@ -69,19 +69,22 @@ afterEach(() => {
 describe("authentication forms", () => {
   it("creates a guest session using only the public username", async () => {
     const guest = { ...session, recovery_key: "pr_test", user: { ...session.user, email: null } }
-    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => response(config, 201, guest))
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => config.url === "/safety/challenge"
+      ? response(config, 200, { required: false, site_key: null })
+      : response(config, 201, guest))
     authApi.defaults.adapter = adapter
-    render(<MemoryRouter><LoginPage /></MemoryRouter>)
+    render(<Providers><MemoryRouter><LoginPage /></MemoryRouter></Providers>)
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText("Public username"), "pulse.user")
+    await waitFor(() => expect(screen.getByRole("button", { name: "Start chatting" })).toBeEnabled())
     await user.click(screen.getByRole("button", { name: "Start chatting" }))
     expect(await screen.findByRole("textbox", { name: "Recovery key" })).toHaveValue("pr_test")
     expect(useAuthStore.getState().status).toBe("anonymous")
     await user.click(screen.getByRole("button", { name: "I’ve saved my key" }))
 
     await waitFor(() => expect(useAuthStore.getState().user).toEqual(guest.user))
-    const request = adapter.mock.calls[0][0]
+    const request = adapter.mock.calls.find(([config]) => config.url === "/auth/guest")![0]
     expect(request.url).toBe("/auth/guest")
     expect(JSON.parse(request.data)).toEqual({ username: "pulse.user" })
   })

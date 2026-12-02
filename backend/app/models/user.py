@@ -34,6 +34,11 @@ class User(Base):
         String(64), unique=True, index=True
     )
     email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True)
+    visibility: Mapped[str] = mapped_column(String(10), server_default="private")
+    allow_requests: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    share_online: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    share_last_seen: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    suspended_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     display_name: Mapped[str] = mapped_column(String(80))
     password_hash: Mapped[str | None] = mapped_column(String(255))
     bio: Mapped[str | None] = mapped_column(String(160))

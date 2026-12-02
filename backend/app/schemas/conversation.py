@@ -30,6 +30,7 @@ class ConversationView(BaseModel):
     id: UUID
     created_at: datetime
     peer: ConversationPeer
+    can_message: bool = True
     last_message: MessageView | None
     unread_count: int
     last_read_message_id: str | None

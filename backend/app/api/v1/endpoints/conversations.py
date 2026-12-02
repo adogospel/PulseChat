@@ -1,9 +1,9 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query
 
-from app.core.exceptions import ConversationUnavailable, InvalidPeer
+from app.core.exceptions import ContactRestricted, ConversationUnavailable, InvalidPeer
 from app.dependencies.auth import CurrentUser
 from app.dependencies.database import Database
 from app.schemas.conversation import (
@@ -16,31 +16,21 @@ from app.services.conversation_service import (
     list_conversations,
     open_conversation,
 )
-from app.websockets.events import event
 from app.websockets.manager import manager
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
 
-@router.post("", response_model=ConversationView, status_code=201)
-async def create(
-    data: CreateConversation, user: CurrentUser, db: Database, response: Response
-):
+@router.post("", response_model=ConversationView)
+async def open_existing(data: CreateConversation, user: CurrentUser, db: Database):
     try:
-        mine, theirs = await open_conversation(
-            db, user.id, data.user_id, manager.is_online
-        )
+        return await open_conversation(db, user.id, data.user_id, manager.is_online)
     except InvalidPeer:
         raise HTTPException(404, "Recipient unavailable") from None
-    if theirs is None:
-        response.status_code = 200
-    else:
-        for target, view in ((user.id, mine), (data.user_id, theirs)):
-            manager.publish(
-                target,
-                event("conversation.updated", {"conversation": view.model_dump()}),
-            )
-    return mine
+    except ContactRestricted:
+        raise HTTPException(
+            403, "An accepted conversation request is required"
+        ) from None
 
 
 @router.get("", response_model=ConversationPage)

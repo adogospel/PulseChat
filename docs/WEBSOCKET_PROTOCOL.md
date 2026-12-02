@@ -34,7 +34,9 @@ Frames are UTF-8 JSON text. Every frame has `type`, `request_id` and `payload`. 
 | `conversation.updated` | `conversation` (personalized summary object). Emitted on creation, new messages and advancing reads. |
 | `presence.updated` | `user_id` (UUID), `online` (boolean), `last_seen_at` (UTC string or null). Shared with conversation partners on first connection and final disconnect. |
 | `typing.updated` | `conversation_id`, `user_id`, `is_typing` (boolean). Sent to the peer when at least one tab starts or when all tabs stop or expire. |
-| `error` | `code`, `message` (strings) |
+| `requests.updated` | `{}`. The client reloads its own request list and unread badge. |
+| `relationship.updated` | `user_id` (peer UUID). The client clears cached presence and reloads the personalized summary. |
+| `error` | `code`, `message` (strings). `message_cooldown` adds `retry_after` in seconds and boolean `challenge_required`. |
 | `pong` | `{}` |
 
 The [API contract](API.md#messaging) defines message and conversation objects. Error codes include `invalid_event`, `conversation_not_found`, `invalid_read_cursor`, `invalid_reply_target`, `idempotency_conflict` and `temporarily_unavailable`. Sender identity is taken from the connection. Reusing a client ID with a different message, conversation or reply target is a conflict. A replay of the original command returns the stored message and emits no second broadcast.
@@ -43,7 +45,11 @@ The [API contract](API.md#messaging) defines message and conversation objects. E
 
 - An authenticated connection expires with its issuing access JWT. The application checks active status on the handshake and on each supported command including heartbeat. Deactivation detected on a command closes the connection. Browser logout closes its local socket and timers. There is no central access-token denylist, so an already-authenticated socket elsewhere can remain connected until expiry while the account is active.
 - Send a `ping` every 15 seconds. The server closes an idle connection after 45 seconds and the client reconnects with exponential jitter and a fresh ticket. Cursor-based REST history catches up messages missed while disconnected. In-memory presence and typing are reset when the worker stops.
-- Each user can have eight concurrent sockets. The worker caps concurrent sockets at 1024 and outstanding tickets at 2048, with twelve outstanding tickets per user. Typing expires after six seconds plus up to one second of sweep time.
+- Each identity can have five concurrent sockets by default (`SOCKET_LIMIT`). The worker caps concurrent sockets at 1024 and outstanding tickets at 2048, with twelve outstanding tickets per user. Typing expires after six seconds plus up to one second of sweep time.
 - A connection's outbound queue holds up to 64 frames, with one sender task and five seconds per write. Frames are limited to 64 KiB, and a connection may send up to 80 frames per ten seconds.
 - Common close codes are `4401` for expired/inactive auth, `4408` for idle timeout, `4410` for backpressure and `4429` for rate or capacity limits. Binary messages are unsupported (`1003`). Oversized messages may be closed by the transport (`1009`).
 - Tickets and access tokens are excluded from application logs. The handshake uses headers, and the Nginx WebSocket route disables access logs.
+
+## Contact restrictions
+
+Creation goes through REST request acceptance. Existing conversations retain their established membership. Message sends, typing and read commands validate membership and the current block relationship, including on already-open sockets. A block returns `contact_restricted` for affected commands, withdraws pending requests and removes presence in both directions. History remains available to both members. Presence events apply the sender’s online and last-seen preferences independently. Verification is completed through `POST /api/v1/safety/message-challenge`, which leaves any remaining cooldown or suspension in effect.

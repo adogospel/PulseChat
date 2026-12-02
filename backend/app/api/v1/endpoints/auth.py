@@ -17,8 +17,8 @@ from app.middleware.rate_limit import (
 from app.schemas.auth import (
     AuthSession,
     DeviceSession,
-    GuestInput,
     LoginInput,
+    PseudonymousInput,
     RecoveredSession,
     RecoveryInput,
     RecoveryKey,
@@ -26,6 +26,8 @@ from app.schemas.auth import (
 )
 from app.schemas.user import PublicUser
 from app.services import auth_service
+from app.services.abuse import budget_identity
+from app.services.turnstile import verify_challenge
 from app.websockets.security import tickets
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -87,12 +89,12 @@ async def register(data: RegisterInput, db: Database):
         raise HTTPException(status_code=409, detail="Email or username already in use")
 
 
-@router.post(
-    "/guest", status_code=201, dependencies=[origin_check, Depends(register_limit)]
-)
+@router.post("/guest", status_code=201, dependencies=[origin_check])
 async def guest(
-    data: GuestInput, db: Database, response: Response, request: Request
+    data: PseudonymousInput, db: Database, response: Response, request: Request
 ) -> RecoveredSession:
+    budget_identity(request)
+    await verify_challenge(data.challenge, "identity")
     try:
         session, raw, expires = await auth_service.create_guest(
             db, data, device_name(request)

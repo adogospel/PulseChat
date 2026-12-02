@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
+import axios from "axios"
 import { ArrowUpRight, Search, SearchX, UsersRound } from "lucide-react"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
@@ -10,32 +11,40 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { mergeConversation } from "@/features/conversations/conversations.queries"
+import { RequestsPanel } from "@/features/safety/RequestsPanel"
+import { SafetyDialog, type SafetyAction } from "@/features/safety/SafetyDialog"
 import { useDebounce } from "@/hooks/useDebounce"
 import { openConversation } from "@/services/conversation.service"
 import { searchUsers } from "@/services/user.service"
 import { useAuthStore } from "@/stores/auth.store"
+import type { Contact } from "@/services/safety.service"
 
 export function ContactsPage() {
   const [search, setSearch] = useState("")
+  const [safety, setSafety] = useState<SafetyAction>()
   const query = useDebounce(search.trim(), 300)
   const navigate = useNavigate()
   const directory = useQuery({
     queryKey: ["realtime", "directory", query],
     enabled: query.length >= 2,
     queryFn: ({ signal }) => searchUsers(query, signal),
-    staleTime: 30_000,
+    gcTime: 0,
   })
   const open = useMutation({
-    mutationFn: async (userId: string) => {
+    mutationFn: async (person: Contact) => {
       const version = useAuthStore.getState().version
-      return { conversation: await openConversation(userId), version }
+      return { conversation: await openConversation(person.id), version }
     },
     onSuccess: ({ conversation, version }) => {
       if (version !== useAuthStore.getState().version) return
       mergeConversation(conversation)
       void navigate(`/chat/${conversation.id}`)
     },
-    onError: () => {
+    onError: (error, person) => {
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        setSafety({ kind: "request", id: person.id, label: person.display_name })
+        return
+      }
       if (useAuthStore.getState().status === "authenticated") toast.error("Couldn't open the conversation.")
     },
   })
@@ -54,6 +63,7 @@ export function ContactsPage() {
             <p className="text-sm text-zinc-400">Find someone to start a conversation.</p>
           </div>
         </div>
+        <RequestsPanel />
         <label htmlFor="contact-search" className="sr-only">Search people</label>
         <div className="relative">
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-zinc-400" />
@@ -75,7 +85,7 @@ export function ContactsPage() {
               {directory.data?.map((person) => (
                 <li key={person.id}>
                   <button type="button" aria-label={`Message ${person.display_name}`}
-                    disabled={open.isPending} onClick={() => open.mutate(person.id)}
+                    disabled={open.isPending} onClick={() => open.mutate(person)}
                     className="flex min-h-16 w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-indigo-400 disabled:opacity-70">
                     <UserAvatar name={person.display_name} identity={person.id} />
                     <span className="min-w-0 flex-1">
@@ -89,6 +99,7 @@ export function ContactsPage() {
             </ul>
           )}
         </div>
+        {safety && <SafetyDialog action={safety} onClose={() => setSafety(undefined)} />}
       </div>
     </section>
   )

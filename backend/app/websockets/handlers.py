@@ -10,7 +10,7 @@ from app.schemas.websocket import (
     SendEvent,
     TypingEvent,
 )
-from app.services.conversation_service import conversation_peer, get_conversation
+from app.services.conversation_service import get_conversation, require_contact
 from app.services.message_service import mark_read, send_message
 from app.websockets.events import event
 from app.websockets.manager import Connection, manager
@@ -36,17 +36,19 @@ async def handle(
         if isinstance(message, TypingEvent):
             async with sessions() as db:
                 await require_active(db, user_id, connection.session_id)
-                peer = await conversation_peer(db, cid, user_id)
-            manager.set_typing(
-                connection, cid, peer if message.type == "typing.start" else None
-            )
+                peer = await require_contact(db, cid, user_id)
+                manager.set_typing(
+                    connection, cid, peer if message.type == "typing.start" else None
+                )
             return
 
         mine = theirs = None
         async with sessions.begin() as db:
             await require_active(db, user_id, connection.session_id)
             if isinstance(message, SendEvent):
-                stored, changed = await send_message(db, user_id, message.payload)
+                stored, changed = await send_message(
+                    db, user_id, message.payload, enforce_abuse=True
+                )
             else:
                 cursor, changed = await mark_read(db, user_id, message.payload)
             if changed:

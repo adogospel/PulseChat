@@ -25,6 +25,16 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: Annotated[int, Field(gt=0)] = 15
     REFRESH_TOKEN_EXPIRE_DAYS: Annotated[int, Field(gt=0)] = 7
     FRONTEND_ORIGIN: str = "http://localhost:5173"
+    TURNSTILE_MODE: Literal["live", "development"] = "live"
+    TURNSTILE_SECRET_KEY: SecretStr | None = None
+    TURNSTILE_SITE_KEY: str | None = None
+    TURNSTILE_HOSTNAME: str | None = None
+    IDENTITY_LIMIT: Annotated[int, Field(gt=0)] = 5
+    REQUEST_LIMIT: Annotated[int, Field(gt=0)] = 5
+    REPORT_LIMIT: Annotated[int, Field(gt=0)] = 5
+    SEARCH_LIMIT: Annotated[int, Field(gt=0)] = 20
+    MESSAGE_LIMIT: Annotated[int, Field(gt=0)] = 20
+    SOCKET_LIMIT: Annotated[int, Field(gt=0)] = 5
 
     @field_validator("JWT_SECRET_KEY")
     @classmethod

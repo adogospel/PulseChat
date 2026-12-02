@@ -17,7 +17,9 @@ docker compose -f docker-compose.yml -f compose.production.yml ps
 docker compose -f docker-compose.yml -f compose.production.yml exec backend alembic current --check-heads
 ```
 
-The overlay removes published backend and PostgreSQL ports. Separate internal networks carry web and database traffic. Nginx redirects HTTP to HTTPS and forwards WSS on the same host. The TLS site enables HSTS for the host. The readiness probe uses an internal loopback listener. Swagger, OpenAPI and the diagnostics route are unavailable through the production proxy. The backend starts after the database responds and after a successful Alembic upgrade. It runs as a non-root user with one worker and a bounded shutdown timeout.
+The overlay removes published backend and PostgreSQL ports. Separate internal networks carry web and database traffic. A dedicated backend bridge provides outbound access to Turnstile Siteverify. Nginx redirects HTTP to HTTPS and forwards WSS on the same host. The TLS site enables HSTS for the host. The readiness probe uses an internal loopback listener. Swagger, OpenAPI and the diagnostics route are unavailable through the production proxy. The backend starts after the database responds and after a successful Alembic upgrade. It runs as a non-root user with one worker and a bounded shutdown timeout.
+
+Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in the backend environment before releasing the safety features on Compose or Railway. Authorize the public hostname in Turnstile and set `TURNSTILE_HOSTNAME` if it differs from the frontend origin hostname. The backend needs outbound HTTPS to `challenges.cloudflare.com`.
 
 Use `docker compose -f docker-compose.yml -f compose.production.yml exec frontend nginx -t` after certificate renewal, then reload Nginx with `nginx -s reload` in the container. Replace certificate files as a complete pair before reloading. Apply image digest updates deliberately and re-run the smoke tests.
 

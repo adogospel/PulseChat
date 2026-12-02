@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.core.config import settings
 from app.services.presence_service import update_presence
 from app.websockets.events import event
 
@@ -73,7 +74,7 @@ class ConnectionManager:
         user_id = connection.user_id
         async with self._presence_locks[user_id.int % len(self._presence_locks)]:
             connections = self.clients.get(user_id, set())
-            if len(connections) >= 8 or self._size >= 1024:
+            if len(connections) >= settings.SOCKET_LIMIT or self._size >= 1024:
                 return False
             first = not connections
             self.clients[user_id] = connections
@@ -82,14 +83,14 @@ class ConnectionManager:
             if first:
                 try:
                     async with sessions.begin() as db:
-                        peers, last_seen = await update_presence(
+                        peers, last_seen, shown_online = await update_presence(
                             db, user_id, online=True
                         )
                 except BaseException:
                     del self.clients[user_id]
                     self._size -= 1
                     raise
-                self._publish_presence(user_id, peers, True, last_seen)
+                self._publish_presence(user_id, peers, shown_online, last_seen)
             return True
 
     async def remove(
@@ -107,8 +108,10 @@ class ConnectionManager:
             if not connections:
                 del self.clients[user_id]
                 async with sessions.begin() as db:
-                    peers, last_seen = await update_presence(db, user_id, online=False)
-                self._publish_presence(user_id, peers, False, last_seen)
+                    peers, last_seen, shown_online = await update_presence(
+                        db, user_id, online=False
+                    )
+                self._publish_presence(user_id, peers, shown_online, last_seen)
 
     def set_typing(
         self, connection: Connection, conversation_id: UUID, peer: UUID | None

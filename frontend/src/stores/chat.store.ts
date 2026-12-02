@@ -7,11 +7,15 @@ interface ChatState {
   optimistic: Record<string, OptimisticMessage>
   composers: Record<string, string>
   replies: Record<string, MessageQuote>
+  cooldownUntil: number
+  challengePending: boolean
   setConnection: (connection: ChatState["connection"]) => void
   put: (message: OptimisticMessage) => void
   remove: (id: string) => void
   setComposer: (conversationId: string, content: string) => void
   setReply: (conversationId: string, reply?: MessageQuote) => void
+  setCooldownUntil: (value: number) => void
+  setChallengePending: (value: boolean) => void
   reset: () => void
 }
 
@@ -20,6 +24,10 @@ export const useChatStore = create<ChatState>()((set) => ({
   optimistic: {},
   composers: {},
   replies: {},
+  cooldownUntil: 0,
+  challengePending: false,
+  setCooldownUntil: (cooldownUntil) => set({ cooldownUntil }),
+  setChallengePending: (challengePending) => set({ challengePending }),
   setConnection: (connection) => set({ connection }),
   put: (message) => set(({ optimistic }) => ({
     optimistic: { ...optimistic, [message.client_message_id]: message },
@@ -41,7 +49,7 @@ export const useChatStore = create<ChatState>()((set) => ({
     else delete next[id]
     return { replies: next }
   }),
-  reset: () => set({ connection: "offline", optimistic: {}, composers: {}, replies: {} }),
+  reset: () => set({ connection: "offline", optimistic: {}, composers: {}, replies: {}, cooldownUntil: 0, challengePending: false }),
 }))
 
 export function hasUnsentContent({ composers, optimistic }: Pick<ChatState, "composers" | "optimistic">) {

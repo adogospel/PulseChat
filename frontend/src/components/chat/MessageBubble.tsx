@@ -2,6 +2,7 @@ import { Reply, RotateCw } from "lucide-react"
 import { memo, useRef, useState, type PointerEvent } from "react"
 
 import { MessageStatus } from "@/components/chat/MessageStatus"
+import { SafetyDialog } from "@/features/safety/SafetyDialog"
 import { UserAvatar } from "@/components/common/UserAvatar"
 import { messageTextParts } from "@/features/messages/presentation"
 import { cn } from "@/lib/utils"
@@ -18,14 +19,16 @@ interface MessageBubbleProps {
   peerName: string
   peerId: string
   canRetry: boolean
+  canReply?: boolean
 }
 
 export const MessageBubble = memo(function MessageBubble({
-  message, own, startsGroup, status, peerName, peerId, canRetry,
+  message, own, startsGroup, status, peerName, peerId, canRetry, canReply = true,
 }: MessageBubbleProps) {
   const saved = "id" in message
   const gesture = useRef<{ id: number; x: number; y: number }>(null)
   const [offset, setOffset] = useState(0)
+  const [reporting, setReporting] = useState(false)
 
   function reply() {
     if (saved) useChatStore.getState().setReply(message.conversation_id, {
@@ -34,7 +37,7 @@ export const MessageBubble = memo(function MessageBubble({
   }
 
   function start(event: PointerEvent<HTMLLIElement>) {
-    if (!saved || event.pointerType !== "touch" || !event.isPrimary
+    if (!saved || !canReply || event.pointerType !== "touch" || !event.isPrimary
       || (event.target instanceof Element && event.target.closest("a, button"))) return
     gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
   }
@@ -93,10 +96,12 @@ export const MessageBubble = memo(function MessageBubble({
             : part.text)}
         </p>
         <div className={cn("mt-1 flex items-center justify-end gap-1.5 text-[0.65rem]", own ? "text-indigo-100/75" : "text-zinc-400")}>
-          {saved && <button type="button" aria-label="Reply to message" title="Reply"
+          {saved && canReply && <button type="button" aria-label="Reply to message" title="Reply"
             className="-my-1 inline-grid size-8 place-items-center rounded-lg hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-indigo-300"
             onClick={reply}><Reply aria-hidden="true" className="size-3.5" /></button>}
           <time dateTime={message.created_at}>{messageTime(message.created_at)}</time>
+          {saved && !own && <button type="button" className="min-h-8 rounded px-1 hover:bg-white/10"
+            aria-label="Report message" onClick={() => setReporting(true)}>Report</button>}
           {status && <MessageStatus status={status} />}
         </div>
         {!saved && status === "failed" && (
@@ -115,6 +120,8 @@ export const MessageBubble = memo(function MessageBubble({
         )}
         {saved && !own && <span data-read-marker={message.id} aria-hidden="true" className="block h-px" />}
       </div>
+      {saved && reporting && <SafetyDialog action={{ kind: "report", target: { type: "message", ref: message.id, label: "message" } }}
+        onClose={() => setReporting(false)} />}
     </li>
   )
 })

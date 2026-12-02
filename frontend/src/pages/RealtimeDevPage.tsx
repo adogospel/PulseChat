@@ -152,7 +152,9 @@ export function RealtimeDevPage() {
               <span className="truncate">Open @{user.username}</span>
             </Button>
           ))}
-          {open.isError && <p role="alert">Could not open the conversation.</p>}
+          {open.isError && <p role="alert">
+            Could not open the conversation. Send or accept a request in <Link to="/contacts" className="auth-link">Contacts</Link>.
+          </p>}
           <h2 className="font-semibold">Conversations</h2>
           {conversations.isError && <Button onClick={() => void conversations.refetch()}>Retry list</Button>}
           {conversations.data?.pages.flatMap((page) => page.items).map((item) => (

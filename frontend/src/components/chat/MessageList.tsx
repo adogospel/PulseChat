@@ -18,6 +18,9 @@ export function MessageList({ conversation, userId }: { conversation: Conversati
   const timeline = useTimeline(conversation.id)
   const { items, hasOlder, initialized, loadOlder } = timeline
   const connected = useChatStore((state) => state.connection === "online")
+  const cooldown = useChatStore((state) => state.cooldownUntil)
+  const challengePending = useChatStore((state) => state.challengePending)
+  const canMessage = conversation.can_message !== false
   const drafts = useChatStore(useShallow((state) => Object.values(state.optimistic)
     .filter((draft) => draft.conversation_id === conversation.id)))
   const viewport = useRef<HTMLDivElement>(null)
@@ -43,7 +46,7 @@ export function MessageList({ conversation, userId }: { conversation: Conversati
 
   useMessageVisibility({
     viewport, conversationId: conversation.id, unread, missingEarlier,
-    connected: connected && initialized, persistedCursor: conversation.last_read_message_id,
+    connected: connected && initialized && canMessage, persistedCursor: conversation.last_read_message_id,
   })
 
   useEffect(() => {
@@ -163,7 +166,8 @@ export function MessageList({ conversation, userId }: { conversation: Conversati
                     <span aria-hidden="true" className="h-px flex-1 bg-white/[0.075]" />
                   </li>}
                   <MessageBubble message={message} own={own} startsGroup={startsGroup} status={status}
-                    canRetry={connected} peerName={conversation.peer.display_name} peerId={conversation.peer.id} />
+                    canRetry={connected && canMessage && !cooldown && !challengePending} canReply={canMessage}
+                    peerName={conversation.peer.display_name} peerId={conversation.peer.id} />
                 </Fragment>
               })}
             </ol>

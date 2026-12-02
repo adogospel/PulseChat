@@ -144,3 +144,19 @@ The Railway trial deployment is live at https://web-production-947f8446.up.railw
 The public smoke test verified HTTPS, the manifest and service worker, private database connectivity, independent guest cookies, directory search, message delivery and acknowledgements in both directions over WSS, durable history, Origin rejection and refresh rotation. Alembic applied revisions through `0003_guest_accounts`. Railway refused the GitHub source connection because the account lacks access to the repository. The running services were deployed from the committed source with the CLI.
 
 Run the local stack with `docker compose up --build --wait` and open http://localhost:8080. Validate a native desktop install and launch before tagging a release. See [Testing](docs/TESTING.md) and [Deployment](docs/DEPLOYMENT.md).
+
+## PulseChat 1.1 — Block 2 — Privacy and anti-abuse
+
+**Status: COMPLETE locally.**
+
+- Directory privacy defaults to private. Public profiles support partial search, private profiles use exact usernames and PulseIDs, and invisible profiles can initiate contact. Presence and last-seen sharing are independent settings.
+- New conversations require accepted requests. Request state, unread status, blocks, confidential reports and temporary send suspensions are stored in PostgreSQL. A block stops both directions while preserving member access to history.
+- Nginx and the backend support live Turnstile for protected actions. The UI includes contact requests, reporting, privacy settings, blocked profiles and cooldown feedback. The API and WebSocket contracts describe the server enforcement.
+- Block 3 starts from the confidential report service and the `reports` table in `0006_privacy_safety`. See [security](docs/SECURITY.md) and [deployment](docs/DEPLOYMENT.md) for moderation and rollout constraints.
+
+### Verification
+
+- PostgreSQL 17 migrated from `0005_identity_sessions` to `0006_privacy_safety`. Two pre-existing user IDs and the existing message ID matched before and after. Alembic found no schema drift.
+- Backend tests passed (42) in Docker against an isolated PostgreSQL database. Frontend tests passed (22), along with TypeScript/Vite, ESLint and Ruff.
+- Docker Compose and Nginx served the healthy local stack. Two independent guest sessions exchanged persisted messages through Nginx after consent. Blocking rejected sends in both directions on open sockets and preserved history.
+- Turnstile tests exercised the server with controlled Siteverify responses. The live integration still requires production keys and a test on the intended HTTPS hostname.

@@ -17,6 +17,7 @@ export const conversationSchema = z.object({
     last_seen_at: z.string().nullable(),
   }),
   last_message: messageSchema.nullable(),
+  can_message: z.boolean().optional(),
   unread_count: z.number().int().nonnegative(),
   last_read_message_id: messageIdSchema.nullable(),
   peer_last_read_message_id: messageIdSchema.nullable(),

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { IdentitySettings } from "@/features/profile/IdentitySettings"
+import { PrivacyPanel } from "@/features/safety/PrivacyPanel"
 import { logout } from "@/services/auth.service"
 import { updateProfile } from "@/services/user.service"
 import { useAuthStore } from "@/stores/auth.store"
@@ -112,6 +113,7 @@ function ProfileForm({ user }: { user: PublicUser }) {
           onCheckedChange={(checked) => useUiStore.getState().setNotifications(user.id, checked)} />
       </section>
       <IdentitySettings user={user} />
+      <PrivacyPanel />
       <InstallPrompt />
       {!user.email && <p className="text-sm text-zinc-400">Keep your PulseRecovery key before signing out.</p>}
       <Button variant="outline" disabled={signingOut} onClick={() => void signOut()}

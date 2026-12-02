@@ -1,10 +1,11 @@
 import re
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import RefreshToken, User
+from app.repositories.safety_repository import blocked_between
 
 
 async def find_by_identifier(db: AsyncSession, identifier: str) -> User | None:
@@ -27,8 +28,14 @@ async def search_users(db: AsyncSession, user_id: UUID, query: str, limit: int):
         User.pulse_id == normalized
         if re.fullmatch(r"pc_[0-9a-f]{24}", normalized)
         else or_(
-            User.username.startswith(normalized, autoescape=True),
-            User.display_name.icontains(query, autoescape=True),
+            User.username == normalized,
+            and_(
+                User.visibility == "public",
+                or_(
+                    User.username.startswith(normalized, autoescape=True),
+                    User.display_name.icontains(query, autoescape=True),
+                ),
+            ),
         )
     )
     has_guest_session = (
@@ -45,6 +52,8 @@ async def search_users(db: AsyncSession, user_id: UUID, query: str, limit: int):
         .where(
             User.is_active.is_(True),
             User.id != user_id,
+            User.visibility != "invisible",
+            ~blocked_between(user_id, User.id),
             or_(User.email.is_not(None), has_guest_session),
             match,
         )

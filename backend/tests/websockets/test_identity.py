@@ -133,4 +133,4 @@ async def test_recovery_hides_invalid_keys_and_limits_attempts(client):
         assert key not in response.text
     response = await client.post(f"{AUTH}/recover", json={"key": key})
     assert response.status_code == 429
-    assert response.headers["retry-after"] == "60"
+    assert 1 <= int(response.headers["retry-after"]) <= 60

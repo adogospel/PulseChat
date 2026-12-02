@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -7,8 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import router
 from app.core.config import settings
-from app.db.session import engine
+from app.db.session import AsyncSessionLocal, engine
 from app.middleware.error_handler import validation_error
+from app.services.contact_safety import expire_requests
 from app.websockets.manager import manager
 from app.websockets.router import router as websocket_router
 
@@ -16,12 +18,26 @@ from app.websockets.router import router as websocket_router
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     expiry = asyncio.create_task(manager.run_typing_expiry())
+    requests = asyncio.create_task(expire_contact_requests())
     try:
         yield
     finally:
         expiry.cancel()
-        await asyncio.gather(expiry, return_exceptions=True)
+        requests.cancel()
+        await asyncio.gather(expiry, requests, return_exceptions=True)
         await engine.dispose()
+
+
+async def expire_contact_requests():
+    while True:
+        await asyncio.sleep(30)
+        try:
+            async with AsyncSessionLocal() as db:
+                await expire_requests(db)
+        except Exception:
+            logging.getLogger(__name__).warning(
+                "Could not expire conversation requests"
+            )
 
 
 app = FastAPI(

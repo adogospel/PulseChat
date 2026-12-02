@@ -18,6 +18,10 @@ class InvalidPeer(Exception):
     pass
 
 
+class ContactRestricted(Exception):
+    pass
+
+
 class IdempotencyConflict(Exception):
     pass
 

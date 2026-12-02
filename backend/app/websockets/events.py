@@ -9,6 +9,8 @@ EventName = Literal[
     "message.new",
     "message.read",
     "conversation.updated",
+    "requests.updated",
+    "relationship.updated",
     "presence.updated",
     "typing.updated",
     "error",

@@ -34,6 +34,12 @@ class GuestInput(BaseModel):
         return value.strip().lower() if isinstance(value, str) else value
 
 
+class PseudonymousInput(GuestInput):
+    challenge: (
+        Annotated[str, StringConstraints(min_length=1, max_length=2048)] | None
+    ) = None
+
+
 class RegisterInput(GuestInput):
     email: Annotated[EmailStr, Field(max_length=254)]
     display_name: DisplayName
