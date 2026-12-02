@@ -50,7 +50,7 @@ async def search_users(db: AsyncSession, user_id: UUID, query: str, limit: int):
     statement = (
         select(User.id, User.username, User.display_name, User.avatar_url)
         .where(
-            User.is_active.is_(True),
+            User.can_access,
             User.id != user_id,
             User.visibility != "invisible",
             ~blocked_between(user_id, User.id),

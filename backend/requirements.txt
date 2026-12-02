@@ -12,6 +12,7 @@ charset-normalizer==3.5.3
 click==8.5.1
 colorama==0.4.6
 coverage==7.18.0
+cryptography==51.0.0
 detect-installer==0.2.1
 dnspython==2.9.2
 email-validator==2.4.0

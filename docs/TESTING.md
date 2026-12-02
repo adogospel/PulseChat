@@ -64,3 +64,9 @@ Serve a second build to exercise the service worker update. With a draft or unco
 Use the browser's install command or **Profile → Install** and open the installed app. Check standalone display mode, navigation and sign-out. On physical Android and iOS devices, open a conversation from the installed app and exercise the safe areas and keyboard with the composer and latest message visible.
 
 Use a local TLS certificate with the [production overlay](DEPLOYMENT.md). Verify HTTP redirect, HTTPS responses, Secure refresh cookies, a WebSocket message through WSS, denial for a third account and 404 for development routes. Confirm Nginx configuration and Alembic head with `nginx -t`, `alembic current --check-heads` and `alembic check` in their respective containers.
+
+## Block 3 checks
+
+- Use an isolated PostgreSQL `*_test` database migrated to `0007_staff_moderation`. The staff tests exercise role boundaries, TOTP and its replay control, audit access, report evidence isolation, connected suspension and erasure.
+- With the local Compose stack running in development, run `python -m tests.local_load` from `backend` using its virtual environment. The loopback-only probe creates two QA identities, checks the PWA endpoints, performs four concurrent HTTP request streams, verifies each WebSocket acknowledgement and peer receipt, and checks persisted history. Results describe local observations within configured limits.
+- Use the existing backup and restore commands in [deployment](DEPLOYMENT.md#back-up-and-restore-postgresql). Restore to a fresh database and compare users, messages, report and audit counts plus the Alembic revision.

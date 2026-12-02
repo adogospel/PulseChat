@@ -37,7 +37,7 @@ async def current_user(
     user = await find_user(db, identity.user_id)
     if (
         user is None
-        or not user.is_active
+        or not user.can_access
         or not await active_session(db, identity.user_id, identity.session_id)
     ):
         raise HTTPException(

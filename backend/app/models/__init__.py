@@ -6,12 +6,24 @@ from app.models.safety import Block, ConversationRequest, Report
 from app.models.user import User
 
 __all__ = [
+    "AuditEvent",
     "Block",
     "Conversation",
     "ConversationMember",
     "ConversationRequest",
+    "DataRequest",
     "Message",
     "RefreshToken",
     "Report",
+    "Sanction",
+    "StaffCredential",
+    "StaffSession",
     "User",
 ]
+from app.models.administration import (
+    AuditEvent,
+    DataRequest,
+    Sanction,
+    StaffCredential,
+    StaffSession,
+)

@@ -76,7 +76,7 @@ async def login(
     if user is None:
         raise InvalidCredentials
     user = await find_user(db, user.id, lock=True)
-    if user is None or not user.is_active:
+    if user is None or not user.can_access:
         raise InvalidCredentials
     session = issue_session(db, user, device)
     await db.commit()
@@ -157,7 +157,7 @@ async def refresh(
         if token.expires_at != GUEST_SESSION_NO_EXPIRY and token.expires_at <= now:
             raise InvalidSession
 
-        if token.revoked_at is not None or not user.is_active:
+        if token.revoked_at is not None or not user.can_access:
             await revoke_session(db, token.session_id, now)
         else:
             replacement = new_refresh_token()
@@ -246,7 +246,7 @@ async def generate_recovery_key(
     if (
         user.id != user_id
         or user.email is not None
-        or not user.is_active
+        or not user.can_access
         or token.session_id != current
         or token.revoked_at is not None
         or token.expires_at <= datetime.now(UTC)
@@ -267,7 +267,7 @@ async def recover(
         if (
             user is None
             or user.email is not None
-            or not user.is_active
+            or not user.can_access
             or not compare_digest(user.recovery_hash or "", digest)
         ):
             raise InvalidCredentials

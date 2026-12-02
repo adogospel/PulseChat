@@ -29,7 +29,8 @@ async def store_message(db: AsyncSession, sender_id: UUID, data: SendMessage):
             Message.client_message_id == data.client_message_id,
         )
     )
-    assert previous is not None
+    if previous is None:
+        raise RuntimeError("Conflicting message is unavailable")
     return previous, False
 
 

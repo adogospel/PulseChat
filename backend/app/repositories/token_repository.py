@@ -23,7 +23,7 @@ async def active_session(db: AsyncSession, user_id: UUID, session_id: UUID) -> b
             .where(
                 *active_tokens(user_id),
                 RefreshToken.session_id == session_id,
-                User.is_active,
+                User.can_access,
             )
             .limit(1)
         )

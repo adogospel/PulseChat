@@ -113,13 +113,17 @@ async def create_request(
     sender, recipient = user.id, data.user_id
     if sender == recipient:
         raise HTTPException(404, "Recipient unavailable")
+    if user.contact_restricted_until and user.contact_restricted_until > datetime.now(
+        UTC
+    ):
+        raise HTTPException(403, "New contacts are temporarily restricted")
     budget(contacts, str(sender))
     await verify_challenge(data.challenge, "contact")
     await lock_pair(db, sender, recipient)
     peer = await find_user(db, recipient, lock=True)
     if (
         not peer
-        or not peer.is_active
+        or not peer.can_access
         or peer.visibility == "invisible"
         or not peer.allow_requests
         or await is_blocked(db, sender, recipient)
@@ -195,7 +199,7 @@ async def decide_request(
         action
     ]
     if action == "accept":
-        if not peer.is_active:
+        if not peer.can_access:
             raise HTTPException(404, "Recipient unavailable")
         row.conversation_id, _ = await create_direct(db, sender, recipient)
         views = [

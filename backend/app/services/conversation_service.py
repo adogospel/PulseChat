@@ -51,7 +51,10 @@ def make_view(row, online: Callable[[UUID], bool]) -> ConversationView:
             username=peer.username,
             display_name=peer.display_name,
             avatar_url=peer.avatar_url,
-            online=not blocked and peer.share_online and online(peer.id),
+            online=not blocked
+            and peer.can_access
+            and peer.share_online
+            and online(peer.id),
             last_seen_at=peer.last_seen_at
             if not blocked and peer.share_last_seen
             else None,
@@ -111,7 +114,7 @@ async def open_conversation(
     if conversation_id is None:
         raise ContactRestricted
     peer = await find_user(db, peer_id)
-    if peer is None or not peer.is_active:
+    if peer is None:
         raise InvalidPeer
     return await get_conversation(db, user_id, conversation_id, online)
 

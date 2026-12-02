@@ -43,7 +43,7 @@ The [API contract](API.md#messaging) defines message and conversation objects. E
 
 ## Lifetimes and limits
 
-- An authenticated connection expires with its issuing access JWT. The application checks active status on the handshake and on each supported command including heartbeat. Deactivation detected on a command closes the connection. Browser logout closes its local socket and timers. There is no central access-token denylist, so an already-authenticated socket elsewhere can remain connected until expiry while the account is active.
+- An authenticated connection expires with its issuing access JWT. The handshake, every command and heartbeat validate the active session family and account status in PostgreSQL. Session revocation, suspension, ban and erasure close affected in-process connections with `4401`. Revoked session tickets are rejected on use.
 - Send a `ping` every 15 seconds. The server closes an idle connection after 45 seconds and the client reconnects with exponential jitter and a fresh ticket. Cursor-based REST history catches up messages missed while disconnected. In-memory presence and typing are reset when the worker stops.
 - Each identity can have five concurrent sockets by default (`SOCKET_LIMIT`). The worker caps concurrent sockets at 1024 and outstanding tickets at 2048, with twelve outstanding tickets per user. Typing expires after six seconds plus up to one second of sweep time.
 - A connection's outbound queue holds up to 64 frames, with one sender task and five seconds per write. Frames are limited to 64 KiB, and a connection may send up to 80 frames per ten seconds.

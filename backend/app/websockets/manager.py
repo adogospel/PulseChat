@@ -48,6 +48,10 @@ class ConnectionManager:
     def is_online(self, user_id: UUID) -> bool:
         return bool(self.clients.get(user_id))
 
+    @property
+    def connection_count(self) -> int:
+        return self._size
+
     def publish(self, user_id: UUID, frame: str) -> None:
         for connection in self.clients.get(user_id, ()):
             if not connection.revoked.is_set():

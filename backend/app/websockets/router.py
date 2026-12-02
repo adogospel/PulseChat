@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.core import metrics
 from app.core.config import settings
 from app.core.exceptions import (
     ContactRestricted,
@@ -78,6 +79,7 @@ async def receiver(socket: WebSocket, connection: Connection, sessions) -> int:
         try:
             message = client_event.validate_json(raw)
         except ValidationError:
+            metrics.websocket_error()
             connection.push(
                 event("error", {"code": "invalid_event", "message": "Invalid event"})
             )
@@ -87,6 +89,7 @@ async def receiver(socket: WebSocket, connection: Connection, sessions) -> int:
         except SessionInactive:
             return 4401
         except MessageRestricted as restricted:
+            metrics.websocket_error()
             if restricted.suspend:
                 async with sessions.begin() as db:
                     await suspend_sender(db, connection.user_id)
@@ -112,12 +115,14 @@ async def receiver(socket: WebSocket, connection: Connection, sessions) -> int:
             InvalidReadCursor,
             InvalidReplyTarget,
         ) as failure:
+            metrics.websocket_error()
             code, detail = ERROR_CODES[type(failure)]
             connection.push(
                 event("error", {"code": code, "message": detail}, message.request_id)
             )
         except SQLAlchemyError:
-            logger.error("Database operation failed while handling a WebSocket event")
+            metrics.websocket_error()
+            logger.error('{"event":"websocket_database_error"}')
             connection.push(
                 event(
                     "error",
@@ -162,16 +167,19 @@ async def websocket(
         or protocols[0] != PROTOCOL
         or not protocols[1].startswith("ticket.")
     ):
+        metrics.websocket_error()
         await socket.close(code=1008)
         return
     ticket = tickets.consume(protocols[1][7:])
     if ticket is None:
+        metrics.websocket_error()
         await socket.close(code=1008)
         return
     try:
         async with sessions() as db:
             await require_active(db, ticket.user_id, ticket.session_id)
     except (SessionInactive, SQLAlchemyError):
+        metrics.websocket_error()
         await socket.close(code=1008)
         return
 
@@ -211,6 +219,8 @@ async def websocket(
     except SQLAlchemyError:
         logger.error("Database operation failed while joining a WebSocket")
     finally:
+        if code in {1003, 1009, 1011, 4408, 4410, 4429}:
+            metrics.websocket_error()
         for task in tasks:
             task.cancel()
         if tasks:

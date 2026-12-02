@@ -36,7 +36,7 @@ export default defineConfig({
         globPatterns: ["index.html", "assets/**/*.{js,css,woff2,svg,png}", "icons/*.png", "favicon.svg"],
         navigateFallback: "/index.html",
         navigateFallbackAllowlist: [/^\/(?:chat(?:\/[0-9a-f-]+)?|contacts|settings|login|register)?(?:\?.*)?$/i],
-        navigateFallbackDenylist: [/^\/(?:api|ws|dev|docs|redoc|openapi\.json)(?:[/?]|$)/i],
+        navigateFallbackDenylist: [/^\/(?:admin|api|ws|dev|docs|redoc|openapi\.json)(?:[/?]|$)/i],
         runtimeCaching: [{
           urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/(?:api|ws)(?:\/|$)/i.test(url.pathname),
           handler: "NetworkOnly",

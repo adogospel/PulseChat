@@ -1,4 +1,4 @@
-﻿# PulseChat - Project Context
+# PulseChat - Project Context
 
 ## Product
 
@@ -96,3 +96,10 @@ PWA, security, testing and deployment readiness.
 Audio calls, video calls, attachments, group chats,
 end-to-end encryption, background push notifications
 and advanced offline message synchronization.
+
+## PulseChat 1.1 trust and safety
+
+- Ordinary identities retain the existing authentication and immutable user UUIDs. Staff authentication uses dedicated credentials, TOTP and short database-backed cookies. Guest staff roles are rejected by the database.
+- PostgreSQL stores contact privacy, consent, blocks, confidential reports, report review state, sanctions, audit events and personal data requests. Staff review exposes selected report evidence. Conversation history continues to require membership.
+- Suspension and ban revoke user session families and close affected live connections. Restriction limits new contact requests and message sends. Report decisions, sanction changes, evidence access and erasure resolutions are recorded in the audit log.
+- PulseChat 1.1 stays on one worker. Aggregate process metrics are available in the staff console. Follow [deployment](docs/DEPLOYMENT.md) for enrollment, secrets and operator configuration before enabling controlled beta access.

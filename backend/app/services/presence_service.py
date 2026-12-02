@@ -13,7 +13,7 @@ async def update_presence(
     user = await find_user(db, user_id)
     if user is None:
         return [], None, False
-    if not online:
+    if not online and user.can_access:
         user.last_seen_at = datetime.now(UTC)
     peers = (
         await find_peers(db, user_id, unblocked=True)
@@ -22,6 +22,6 @@ async def update_presence(
     )
     return (
         peers,
-        user.last_seen_at if user.share_last_seen else None,
-        online and user.share_online,
+        user.last_seen_at if user.share_last_seen and user.is_active else None,
+        online and user.can_access and user.share_online,
     )

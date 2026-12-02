@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import EmailStr, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "PulseChat"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "1.1.0"
     ENVIRONMENT: Literal["development", "test", "production"] = "development"
     DATABASE_URL: SecretStr | None = None
     POSTGRES_DB: str | None = None
@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     SEARCH_LIMIT: Annotated[int, Field(gt=0)] = 20
     MESSAGE_LIMIT: Annotated[int, Field(gt=0)] = 20
     SOCKET_LIMIT: Annotated[int, Field(gt=0)] = 5
+    STAFF_TOTP_KEY: SecretStr | None = None
+    SUPPORT_EMAIL: EmailStr | None = None
+
+    @field_validator("SUPPORT_EMAIL", mode="before")
+    @classmethod
+    def normalize_support_email(cls, value):
+        return value or None
 
     @field_validator("JWT_SECRET_KEY")
     @classmethod

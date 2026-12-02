@@ -1,30 +1,39 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from time import perf_counter
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.router import router
+from app.core import metrics
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal, engine
 from app.middleware.error_handler import validation_error
 from app.services.contact_safety import expire_requests
+from app.services.retention import prune, security_event
 from app.websockets.manager import manager
 from app.websockets.router import router as websocket_router
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    _app.state.running = True
     expiry = asyncio.create_task(manager.run_typing_expiry())
     requests = asyncio.create_task(expire_contact_requests())
+    retention = asyncio.create_task(prune_old_events())
     try:
         yield
     finally:
+        _app.state.running = False
         expiry.cancel()
         requests.cancel()
-        await asyncio.gather(expiry, requests, return_exceptions=True)
+        retention.cancel()
+        await asyncio.gather(expiry, requests, retention, return_exceptions=True)
         await engine.dispose()
 
 
@@ -38,6 +47,15 @@ async def expire_contact_requests():
             logging.getLogger(__name__).warning(
                 "Could not expire conversation requests"
             )
+
+
+async def prune_old_events():
+    while True:
+        await asyncio.sleep(300)
+        try:
+            await prune()
+        except SQLAlchemyError:
+            logging.getLogger(__name__).warning('{"event":"retention_failed"}')
 
 
 app = FastAPI(
@@ -56,9 +74,29 @@ app.add_exception_handler(RequestValidationError, validation_error)
 
 @app.middleware("http")
 async def prevent_private_caching(request: Request, call_next):
-    response = await call_next(request)
+    start = perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        response = JSONResponse({"detail": "Internal server error"}, status_code=500)
+    metrics.http_result(response.status_code, (perf_counter() - start) * 1000)
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+        event_name = None
+        if response.status_code == 429:
+            event_name = "request_throttled"
+        elif response.status_code == 403 and request.url.path.startswith(
+            "/api/v1/admin/"
+        ):
+            event_name = "staff_request_denied"
+        if event_name and getattr(request.app.state, "running", False):
+            try:
+                async with asyncio.timeout(2):
+                    await security_event(event_name)
+            except (SQLAlchemyError, OSError, TimeoutError):
+                logging.getLogger(__name__).warning(
+                    '{"event":"security_event_write_failed"}'
+                )
     return response
 
 

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { DataRequests } from "@/features/profile/DataRequests"
 import { IdentitySettings } from "@/features/profile/IdentitySettings"
 import { PrivacyPanel } from "@/features/safety/PrivacyPanel"
 import { logout } from "@/services/auth.service"
@@ -114,6 +115,7 @@ function ProfileForm({ user }: { user: PublicUser }) {
       </section>
       <IdentitySettings user={user} />
       <PrivacyPanel />
+      <DataRequests key={user.id} />
       <InstallPrompt />
       {!user.email && <p className="text-sm text-zinc-400">Keep your PulseRecovery key before signing out.</p>}
       <Button variant="outline" disabled={signingOut} onClick={() => void signOut()}

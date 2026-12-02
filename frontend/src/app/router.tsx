@@ -9,6 +9,20 @@ import { NotFoundPage } from "@/pages/NotFoundPage"
 
 export const router = createBrowserRouter([
   { path: "/", element: <HomeRedirect /> },
+  ...([["privacy", "privacy"], ["terms", "terms"], ["community", "community"], ["support", "contact"]] as const)
+    .map(([path, policy]) => ({
+      path: `/${path}`,
+      HydrateFallback: LoadingScreen,
+      lazy: async () => {
+        const { PolicyPage } = await import("@/pages/PolicyPage")
+        return { Component: () => <PolicyPage policy={policy} /> }
+      },
+    })),
+  {
+    path: "/admin",
+    HydrateFallback: LoadingScreen,
+    lazy: async () => ({ Component: (await import("@/pages/AdminPage")).AdminPage }),
+  },
   {
     element: <SessionRoute authenticated={false} />,
     children: [{

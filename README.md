@@ -70,3 +70,9 @@ Find people in Contacts by username or exact PulseID. Copy, share or renew your 
 Use the production Compose overlay with a real domain, externally provisioned certificate and protected database backups. See [Deployment](docs/DEPLOYMENT.md) for TLS, migrations, backup and restore and [Progress](PROGRESS.md) for validation results.
 
 The MVP does not provide end-to-end encryption, background Push, calls, group conversations or attachments. One worker owns presence, typing and pending tickets. PostgreSQL retains messages and read cursors across restarts.
+
+## PulseChat 1.1 staff and safety
+
+The `/admin` route uses a separate staff sign-in with a password and an authenticator code. Create the first staff identity using an existing password account and the interactive backend CLI. See [staff setup and deployment](docs/DEPLOYMENT.md#staff-enrollment-and-beta-configuration).
+
+The beta includes consent-based contact requests, private reporting, reversible moderation sanctions and a personal data request workflow. The public policy drafts are at `/privacy`, `/terms`, `/community` and `/support`. Messaging uses TLS in production and stored message history. See [security and residual risks](docs/SECURITY.md) and [local testing](docs/TESTING.md).

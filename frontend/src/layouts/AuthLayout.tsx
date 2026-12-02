@@ -1,5 +1,5 @@
 import { CheckCheck, MessageCircle, Zap } from "lucide-react"
-import { Outlet } from "react-router-dom"
+import { Link, Outlet } from "react-router-dom"
 
 import { Brand } from "@/components/common/Brand"
 
@@ -42,6 +42,9 @@ export function AuthLayout() {
             <p className="mt-3 text-sm text-muted-foreground">Every conversation matters.</p>
           </div>
           <Outlet />
+          <nav aria-label="Policies" className="mt-6 flex flex-wrap gap-3 text-sm text-indigo-300">
+            <Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/community">Community guidelines</Link><Link to="/support">Contact</Link>
+          </nav>
         </div>
       </section>
     </main>

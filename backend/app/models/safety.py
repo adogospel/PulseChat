@@ -64,6 +64,11 @@ class Block(Base):
 class Report(Base):
     __tablename__ = "reports"
     __table_args__ = (
+        CheckConstraint(
+            "state IN ('pending','reviewing','resolved','dismissed')",
+            name="ck_reports_state",
+        ),
+        Index("ix_reports_state_created", "state", "created_at"),
         UniqueConstraint(
             "reporter_id", "target_type", "target_ref", name="uq_reports_per_target"
         ),
@@ -77,6 +82,7 @@ class Report(Base):
     category: Mapped[str] = mapped_column(String(20))
     description: Mapped[str | None] = mapped_column(String(500))
     evidence: Mapped[str | None] = mapped_column(String(4000))
+    state: Mapped[str] = mapped_column(String(10), server_default="pending")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -35,7 +35,7 @@ Use a bearer access token for all endpoints below. Private responses carry `Cach
 | Endpoint | Input | Success |
 | --- | --- | --- |
 | GET `/users/search` | `q` (2–80 characters), `limit` (1–30, default 15) | Directory profiles. Public accounts match display-name substrings, username prefixes, exact usernames or exact PulseIDs. Private accounts match exact usernames or exact PulseIDs. Invisible accounts, either-direction blocks, the caller and inactive users are excluded. Guests must have a valid refresh session. |
-| POST `/conversations` | `{"user_id":"<peer UUID>"}` | 200 for an existing pair. An unestablished pair returns 403 without confirming whether the supplied UUID exists. Self-selection or an inactive peer in an established pair returns 404. |
+| POST `/conversations` | `{"user_id":"<peer UUID>"}` | 200 for an existing pair, including a pair whose peer is inactive. An unestablished pair returns 403 without confirming whether the supplied UUID exists. Self-selection returns 404. |
 | GET `/conversations` | `after` (optional conversation UUID), `limit` (1–100, default 30) | `{"items":[...],"next_cursor":null}`, sorted by conversation UUID ascending |
 | GET `/conversations/{id}` | Conversation UUID | Personalized conversation summary |
 | GET `/conversations/{id}/messages` | Optional `before` or `after` decimal cursor, and `limit` (1–100, default 50) | `{"items":[...],"next_cursor":null}`. Latest and `before` pages are descending, and `after` pages are ascending. Cursors are exclusive. Use `after=0` to start at the beginning. Supplying both returns 422. |
@@ -65,3 +65,24 @@ All endpoints below require a bearer token except `GET /safety/challenge`. Write
 | POST `/safety/message-challenge` | `challenge` | 204, resolves the extra verification prompt |
 
 Requests include `id`, `peer`, `incoming`, `seen`, `introduction`, `state`, nullable `conversation_id`, `created_at` and `expires_at`. The recipient can accept or reject. The sender can cancel. Pending requests expire after seven days. An active request in either direction, a repeat within 24 hours from the same sender, a duplicate report, or a completed request action returns 409. Report categories are `spam`, `harassment`, `impersonation`, `threat`, `inappropriate` and `other`. A 429 includes `Retry-After`. Verification provider outages or missing live configuration return 503.
+
+## Staff and personal data
+
+The `/admin` API has its own cookie. A chat access token carries no staff permissions. Login accepts `username`, `password` and a six-digit `code`. Login, logout, evidence reads and mutations require the configured frontend Origin. Entries in collection routes are limited to 30 with an offset of at most 9,990.
+
+| Method and relative path | Behaviour |
+| --- | --- |
+| POST `/admin/login`, POST `/admin/logout`, GET `/admin/me` | 20-minute staff session, explicit revocation and current role |
+| GET `/admin/overview`, GET `/admin/system` | Real counts and process health metrics |
+| GET `/admin/users`, GET `/admin/users/{id}/activity` | Search by optional `q`, sanction history and active session dates |
+| GET `/admin/reports` | Optional `state` filter. The list excludes evidence and reporter details |
+| POST `/admin/reports/{id}/evidence` | Audited access to the selected evidence and description |
+| PATCH `/admin/reports/{id}` | Set `state` to `reviewing`, then `resolved` or `dismissed` |
+| GET `/admin/sanctions`, POST `/admin/users/{id}/sanctions`, POST `/admin/sanctions/{id}/revoke` | List, create and revoke sanctions. `reason` is visible to the affected user. `minutes` is required for restrictions and suspensions, from 1 to 10,080. Only admins can issue or revoke bans |
+| GET `/admin/events/{category}` | Admin-only `security` or `audit` history |
+| GET `/admin/data`, PATCH `/admin/data/{id}` | Admin-only queue. Resolve with `completed`, `declined` or `erase` for approved erasure |
+| GET `/data/contact` | Public operator support address or null |
+| GET, POST `/data/requests` | Current user's requests. Submit `access`, `erasure` or `appeal` with optional description |
+| GET `/data/notices` | The caller’s most recent sanctions, without staff identifiers |
+
+Suspension, ban and completed erasure invalidate ordinary sessions. Old refresh tokens and tickets remain invalid after a sanction is revoked. Suspended users can use the public support contact.

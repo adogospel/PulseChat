@@ -61,7 +61,8 @@ async def create_direct(
             Conversation.user_low_id == low, Conversation.user_high_id == high
         )
     )
-    assert existing is not None
+    if existing is None:
+        raise RuntimeError("Conflicting direct conversation is unavailable")
     return existing, False
 
 

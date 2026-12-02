@@ -55,6 +55,10 @@ def budget_search(user_id: UUID, session_id: UUID, request: Request) -> None:
 def guard_message(user: User, conversation_id: UUID, content: str) -> None:
     sweep_flags()
     now = datetime.now(UTC)
+    if user.contact_restricted_until and user.contact_restricted_until > now:
+        raise MessageRestricted(
+            max(1, int((user.contact_restricted_until - now).total_seconds()))
+        )
     if user.suspended_until and user.suspended_until > now:
         raise MessageRestricted(
             max(1, int((user.suspended_until - now).total_seconds())),
