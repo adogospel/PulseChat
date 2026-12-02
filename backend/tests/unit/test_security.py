@@ -42,11 +42,14 @@ def test_access_token():
     assert access_token_subject("invalid") is None
 
 
-@pytest.mark.parametrize("case", ["expired", "type", "algorithm", "missing", "subject"])
+@pytest.mark.parametrize(
+    "case", ["expired", "type", "algorithm", "missing", "subject", "session"]
+)
 def test_rejects_invalid_claims(case):
     now = datetime.now(UTC)
     claims = {
         "sub": str(uuid4()),
+        "sid": str(uuid4()),
         "iat": now - timedelta(minutes=2),
         "exp": now + timedelta(minutes=1),
         "jti": str(uuid4()),
@@ -64,6 +67,8 @@ def test_rejects_invalid_claims(case):
             del claims["jti"]
         case "subject":
             claims["sub"] = "not-a-uuid"
+        case "session":
+            del claims["sid"]
     token = jwt.encode(
         claims, settings.JWT_SECRET_KEY.get_secret_value(), algorithm=algorithm
     )

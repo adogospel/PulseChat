@@ -74,7 +74,7 @@ beforeEach(() => {
   useAuthStore.getState().setSession({
     access_token: "test-access", token_type: "bearer",
     user: {
-      id: ME, username: "alice", display_name: "Alice", email: "alice@example.com",
+      id: ME, username: "alice", display_name: "Alice", email: "alice@example.com", pulse_id: "pc_0123456789abcdef01234567",
       created_at: NOW, updated_at: NOW, bio: null, avatar_url: null,
       is_active: true, last_seen_at: null,
     },

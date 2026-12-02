@@ -10,6 +10,7 @@ TICKET_SECONDS = 30
 @dataclass(frozen=True)
 class Ticket:
     user_id: UUID
+    session_id: UUID
     expires_at: datetime
     authenticated_until: datetime
 
@@ -18,7 +19,9 @@ class TicketStore:
     def __init__(self):
         self.tickets: dict[str, Ticket] = {}
 
-    def issue(self, user_id: UUID, deadline: datetime) -> tuple[str, datetime] | None:
+    def issue(
+        self, user_id: UUID, session_id: UUID, deadline: datetime
+    ) -> tuple[str, datetime] | None:
         now = datetime.now(UTC)
         for key, ticket in tuple(self.tickets.items()):
             if ticket.expires_at <= now:
@@ -29,7 +32,7 @@ class TicketStore:
             return None
         raw = secrets.token_urlsafe(32)
         expires = min(deadline, now + timedelta(seconds=TICKET_SECONDS))
-        self.tickets[raw] = Ticket(user_id, expires, deadline)
+        self.tickets[raw] = Ticket(user_id, session_id, expires, deadline)
         return raw, expires
 
     def consume(self, raw: str) -> Ticket | None:

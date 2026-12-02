@@ -20,7 +20,7 @@ const session: AuthSession = {
   access_token: "test-access",
   token_type: "bearer",
   user: {
-    id: "test-id", username: "pulse.user", email: "test@example.com",
+    id: "test-id", username: "pulse.user", email: "test@example.com", pulse_id: "pc_0123456789abcdef01234567",
     display_name: "Pulse User", is_active: true, bio: null, avatar_url: null,
     last_seen_at: null, created_at: "2026-01-01", updated_at: "2026-01-01",
   },
@@ -68,15 +68,17 @@ afterEach(() => {
 
 describe("authentication forms", () => {
   it("creates a guest session using only the public username", async () => {
-    const guest = { ...session, user: { ...session.user, email: null } }
+    const guest = { ...session, recovery_key: "pr_test", user: { ...session.user, email: null } }
     const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => response(config, 201, guest))
     authApi.defaults.adapter = adapter
     render(<MemoryRouter><LoginPage /></MemoryRouter>)
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole("button", { name: "Continue as guest" }))
     await user.type(screen.getByLabelText("Public username"), "pulse.user")
     await user.click(screen.getByRole("button", { name: "Start chatting" }))
+    expect(await screen.findByRole("textbox", { name: "Recovery key" })).toHaveValue("pr_test")
+    expect(useAuthStore.getState().status).toBe("anonymous")
+    await user.click(screen.getByRole("button", { name: "I’ve saved my key" }))
 
     await waitFor(() => expect(useAuthStore.getState().user).toEqual(guest.user))
     const request = adapter.mock.calls[0][0]

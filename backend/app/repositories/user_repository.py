@@ -1,3 +1,4 @@
+import re
 from uuid import UUID
 
 from sqlalchemy import func, or_, select
@@ -16,15 +17,20 @@ async def find_user(
 ) -> User | None:
     query = select(User).where(User.id == user_id)
     if lock:
-        query = query.with_for_update()
+        query = query.with_for_update().execution_options(populate_existing=True)
     return await db.scalar(query)
 
 
-async def is_active_user(db: AsyncSession, user_id: UUID) -> bool:
-    return bool(await db.scalar(select(User.is_active).where(User.id == user_id)))
-
-
 async def search_users(db: AsyncSession, user_id: UUID, query: str, limit: int):
+    normalized = query.lower()
+    match = (
+        User.pulse_id == normalized
+        if re.fullmatch(r"pc_[0-9a-f]{24}", normalized)
+        else or_(
+            User.username.startswith(normalized, autoescape=True),
+            User.display_name.icontains(query, autoescape=True),
+        )
+    )
     has_guest_session = (
         select(RefreshToken.id)
         .where(
@@ -40,10 +46,7 @@ async def search_users(db: AsyncSession, user_id: UUID, query: str, limit: int):
             User.is_active.is_(True),
             User.id != user_id,
             or_(User.email.is_not(None), has_guest_session),
-            or_(
-                User.username.startswith(query.lower(), autoescape=True),
-                User.display_name.icontains(query, autoescape=True),
-            ),
+            match,
         )
         .order_by(User.username)
         .limit(limit)

@@ -1,6 +1,7 @@
 export interface PublicUser {
   id: string
   username: string
+  pulse_id: string
   email: string | null
   display_name: string
   bio: string | null

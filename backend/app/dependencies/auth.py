@@ -1,14 +1,13 @@
-from datetime import datetime
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import settings
-from app.core.security import access_token_identity
+from app.core.security import AccessIdentity, access_token_identity
 from app.dependencies.database import Database
 from app.models import User
+from app.repositories.token_repository import active_session
 from app.repositories.user_repository import find_user
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -17,7 +16,7 @@ BearerCredentials = Annotated[
 ]
 
 
-def verified_identity(credentials: BearerCredentials) -> tuple[UUID, datetime]:
+def verified_identity(credentials: BearerCredentials) -> AccessIdentity:
     identity = access_token_identity(credentials.credentials) if credentials else None
     if identity is None:
         raise HTTPException(
@@ -28,15 +27,19 @@ def verified_identity(credentials: BearerCredentials) -> tuple[UUID, datetime]:
     return identity
 
 
-VerifiedIdentity = Annotated[tuple[UUID, datetime], Depends(verified_identity)]
+VerifiedIdentity = Annotated[AccessIdentity, Depends(verified_identity)]
 
 
 async def current_user(
     db: Database,
     identity: VerifiedIdentity,
 ) -> User:
-    user = await find_user(db, identity[0])
-    if user is None or not user.is_active:
+    user = await find_user(db, identity.user_id)
+    if (
+        user is None
+        or not user.is_active
+        or not await active_session(db, identity.user_id, identity.session_id)
+    ):
         raise HTTPException(
             status_code=401,
             detail="Authentication required",

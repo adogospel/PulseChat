@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.exceptions import SessionInactive
-from app.repositories.user_repository import is_active_user
+from app.repositories.token_repository import active_session
 from app.schemas.websocket import (
     ClientEvent,
     PingEvent,
@@ -16,8 +16,8 @@ from app.websockets.events import event
 from app.websockets.manager import Connection, manager
 
 
-async def require_active(db, user_id: UUID) -> None:
-    if not await is_active_user(db, user_id):
+async def require_active(db, user_id: UUID, session_id: UUID) -> None:
+    if not await active_session(db, user_id, session_id):
         raise SessionInactive
 
 
@@ -27,7 +27,7 @@ async def handle(
     user_id = connection.user_id
     if isinstance(message, PingEvent):
         async with sessions() as db:
-            await require_active(db, user_id)
+            await require_active(db, user_id, connection.session_id)
         connection.push(event("pong", {}, message.request_id))
         return
 
@@ -35,7 +35,7 @@ async def handle(
     async with manager.conversation_lock(cid):
         if isinstance(message, TypingEvent):
             async with sessions() as db:
-                await require_active(db, user_id)
+                await require_active(db, user_id, connection.session_id)
                 peer = await conversation_peer(db, cid, user_id)
             manager.set_typing(
                 connection, cid, peer if message.type == "typing.start" else None
@@ -44,7 +44,7 @@ async def handle(
 
         mine = theirs = None
         async with sessions.begin() as db:
-            await require_active(db, user_id)
+            await require_active(db, user_id, connection.session_id)
             if isinstance(message, SendEvent):
                 stored, changed = await send_message(db, user_id, message.payload)
             else:

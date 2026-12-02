@@ -127,6 +127,16 @@ The native Windows install and launch remain unverified. Physical Android and iO
 - Ruff, Alembic schema validation, 33 Pytest tests, Vite, ESLint and 22 Vitest tests passed. An isolated PostgreSQL upgrade preserved existing account IDs, a guest token and the original message.
 - Backend and frontend deployed successfully on Railway. Two pre-release guest sessions retained their user IDs and original history, rotated their cookies and exchanged a quoted reply over WSS. Chromium mobile emulation verified the right swipe, emoji search and a reply that remained after reload.
 
+## PulseChat 1.1 – Block 1 – Identity and session security
+
+- The sign-in screen starts with a pseudonymous username. Existing password accounts retain their sign-in flow. Profiles retain the display name and generated avatar.
+- PulseID provides an exact contact lookup and can be copied, shared or renewed. Conversations continue to use immutable user UUIDs. Existing identities receive distinct PulseIDs from Alembic revision `0005_identity_sessions`.
+- Refresh cookies retain their behavior. Access tokens and WebSocket tickets now carry a device-session UUID. Sign-out, revocation, replay detection and recovery end the affected WebSockets and invalidate their REST access. Existing access tokens renew through their original cookies.
+- PulseRecovery stores only a digest. New pseudonymous users see the key once during onboarding. Existing pseudonymous users can generate it from an authenticated session. Recovery renews the key and signs out all older devices.
+- Validated locally with 37 Pytest tests, 22 Vitest tests, Vite, ESLint and Ruff. All Compose services became healthy, Nginx syntax passed and Alembic reached `0005_identity_sessions` with no schema drift in the isolated database. The isolated upgrade preserved legacy user and message IDs and backfilled distinct PulseIDs.
+- A REST and WebSocket smoke test through local Nginx recovered a pseudonymous identity from a separate client. The former access and refresh tokens were rejected and its open WebSocket closed with code 4401. The block has no Railway deployment.
+- Block 2 starts with the directory search and profile visibility policies. Use `search_users` and preserve exact PulseID lookup without using the public identifier for authentication.
+
 ## Session handoff
 
 The Railway trial deployment is live at https://web-production-947f8446.up.railway.app. PostgreSQL 17 uses a private persistent volume, the backend runs one Uvicorn worker, and Nginx is the sole public ingress.

@@ -19,6 +19,20 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     username: Mapped[str] = mapped_column(String(30), unique=True, index=True)
+    pulse_id: Mapped[str] = mapped_column(
+        String(27),
+        unique=True,
+        index=True,
+        server_default=func.concat(
+            "pc_",
+            func.substr(
+                func.replace(func.gen_random_uuid().cast(String), "-", ""), 1, 24
+            ),
+        ),
+    )
+    recovery_hash: Mapped[str | None] = mapped_column(
+        String(64), unique=True, index=True
+    )
     email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True)
     display_name: Mapped[str] = mapped_column(String(80))
     password_hash: Mapped[str | None] = mapped_column(String(255))

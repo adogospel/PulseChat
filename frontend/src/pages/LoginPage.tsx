@@ -4,28 +4,33 @@ import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { GuestForm } from "@/features/auth/GuestForm"
 import { LoginForm } from "@/features/auth/LoginForm"
+import { RecoverForm } from "@/features/auth/RecoverForm"
 
 export function LoginPage() {
-  const [guest, setGuest] = useState(false)
-  if (guest) return (
+  const [mode, setMode] = useState<"identity" | "password" | "recover">("identity")
+  if (mode === "recover") return (
     <>
-      <h1 className="mb-2 text-4xl leading-tight font-semibold tracking-tight">Join as a guest</h1>
-      <p className="mb-7 text-sm text-muted-foreground">Choose a username to start chatting.</p>
-      <GuestForm onBack={() => setGuest(false)} />
+      <h1 className="mb-4 text-4xl font-semibold tracking-tight">Recover your identity</h1>
+      <RecoverForm onBack={() => setMode("identity")} />
+    </>
+  )
+  if (mode === "password") return (
+    <>
+      <h1 className="mb-2 text-4xl leading-tight font-semibold tracking-tight">Welcome back</h1>
+      <p className="mb-7 text-sm text-muted-foreground">Sign in with your email or username.</p>
+      <LoginForm />
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <Button variant="ghost" onClick={() => setMode("identity")}>Back</Button>
+        <Link className="auth-link" to="/register">Create a password account</Link>
+      </div>
     </>
   )
 
   return (
     <>
-      <h1 className="mb-2 text-4xl leading-tight font-semibold tracking-tight">Welcome back</h1>
-      <p className="mb-7 text-sm text-muted-foreground">Sign in with your email or username.</p>
-      <LoginForm />
-      <Button type="button" variant="outline" className="mt-5 h-12 w-full rounded-xl"
-        onClick={() => setGuest(true)}>Continue as guest</Button>
-      <p className="mt-7 text-center text-sm text-muted-foreground">
-        New to PulseChat?{" "}
-        <Link className="auth-link" to="/register">Create an account</Link>
-      </p>
+      <h1 className="mb-2 text-4xl leading-tight font-semibold tracking-tight">Choose your username</h1>
+      <p className="mb-7 text-sm text-muted-foreground">Use a public username to start chatting.</p>
+      <GuestForm onRecover={() => setMode("recover")} onPassword={() => setMode("password")} />
     </>
   )
 }

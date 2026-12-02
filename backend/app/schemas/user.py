@@ -35,6 +35,7 @@ class PublicUser(BaseModel):
 
     id: UUID
     username: str
+    pulse_id: str
     email: str | None
     display_name: str
     bio: str | None

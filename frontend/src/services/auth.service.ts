@@ -1,25 +1,57 @@
 import axios from "axios"
 
 import { clearPrivateCache } from "@/app/query-client"
-import { authApi, clearClientSession, withSessionCookie } from "@/services/api"
+import { api, authApi, clearClientSession, withSessionCookie } from "@/services/api"
 import { useAuthStore } from "@/stores/auth.store"
 import type { AuthSession, LoginInput, RegisterInput } from "@/types/auth.types"
 import type { PublicUser } from "@/types/user.types"
 
-async function startSession(endpoint: "/auth/login" | "/auth/guest", input: LoginInput | { username: string }) {
-  await withSessionCookie(async () => {
-    const { data } = await authApi.post<AuthSession>(endpoint, input)
-    clearPrivateCache()
-    useAuthStore.getState().setSession(data, true)
-  })
+export interface IdentitySession extends AuthSession {
+  recovery_key?: string
 }
 
-export function login(input: LoginInput) {
-  return startSession("/auth/login", input)
+export interface DeviceSession {
+  id: string
+  device_name: string | null
+  last_refreshed_at: string
+  current: boolean
+}
+
+export function activateSession(data: AuthSession) {
+  clearPrivateCache()
+  useAuthStore.getState().setSession(data, true)
+}
+
+async function openSession(endpoint: string, input: LoginInput | { username: string } | { key: string }) {
+  return withSessionCookie(async () => (await authApi.post<IdentitySession>(endpoint, input)).data)
+}
+
+export async function login(input: LoginInput) {
+  await withSessionCookie(async () => activateSession((await authApi.post<AuthSession>("/auth/login", input)).data))
 }
 
 export function continueAsGuest(username: string) {
-  return startSession("/auth/guest", { username })
+  return openSession("/auth/guest", { username })
+}
+
+export function recoverIdentity(key: string) {
+  return openSession("/auth/recover", { key })
+}
+
+export async function regenerateRecoveryKey() {
+  return (await api.post<{ key: string }>("/auth/recovery-key")).data.key
+}
+
+export async function rotatePulseId() {
+  return (await api.post<PublicUser>("/auth/pulse-id/rotate")).data
+}
+
+export async function listDevices(signal?: AbortSignal) {
+  return (await api.get<DeviceSession[]>("/auth/sessions", { signal })).data
+}
+
+export async function revokeDevices(id?: string) {
+  await api.post(id ? `/auth/sessions/${id}/revoke` : "/auth/sessions/revoke-others")
 }
 
 export async function register(input: RegisterInput) {

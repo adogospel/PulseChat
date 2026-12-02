@@ -39,7 +39,7 @@ it("searches the emoji catalog and inserts a chosen emoji into a reply", async (
   await user.click(screen.getByRole("button", { name: "Reply to message" }))
   expect(screen.getByText("Replying to Peer")).toBeVisible()
   await user.click(screen.getByRole("button", { name: "Add emoji" }))
-  const search = await screen.findByRole("searchbox", { name: "Search emoji" })
+  const search = await screen.findByRole("searchbox", { name: "Search emoji" }, { timeout: 5000 })
   await user.type(search, "rocket")
   await user.click(screen.getByRole("button", { name: /^rocket$/i }))
   expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("🚀")

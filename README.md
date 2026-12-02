@@ -59,9 +59,11 @@ In `frontend`, run `npm ci` and `npm run dev`. Open http://localhost:5173. The p
 - On supported browsers, sign in and use **Profile → Install** when available. Safari on iOS uses **Share → Add to Home Screen**. Safari on macOS uses **File → Add to Dock** on supported versions.
 - After the first successful load, the shell can open offline. Signing in, reading private history and sending require a connection. Private responses never enter the service worker cache.
 
-## Join as a guest
+## Join with a username
 
-On the sign-in screen, choose **Continue as guest** and pick a unique username. Other signed-in users can find it in Contacts while the session is active. Guests can chat and edit their profiles. PulseChat sets no fixed server expiry for guest sessions. The browser cookie is renewed whenever the session refreshes. Signing out or clearing site data ends access to that guest profile. PostgreSQL retains the user record and conversation history. Use a regular account for sign-in across devices. Registration does not currently verify email ownership.
+Choose a unique public username on the sign-in screen and save the PulseRecovery key shown during onboarding. A pseudonymous identity keeps its profile and history across visits in the same browser. You can recover it on another device with the key. Keep the replacement key shown after recovery, which signs out your previous devices. Losing the key and every active session can make the identity unrecoverable.
+
+Find people in Contacts by username or exact PulseID. Copy, share or renew your PulseID from Profile. Existing password sign-in remains available and registration does not currently verify email ownership.
 
 ## Deploy and operate
 

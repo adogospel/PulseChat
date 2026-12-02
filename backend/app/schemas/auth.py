@@ -1,4 +1,6 @@
+from datetime import datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import (
     AfterValidator,
@@ -73,3 +75,23 @@ class AuthSession(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     user: PublicUser
+
+
+class RecoveryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: Annotated[str, StringConstraints(pattern=r"^pr_[A-Za-z0-9_-]{43}$")]
+
+
+class RecoveryKey(BaseModel):
+    key: str
+
+
+class RecoveredSession(AuthSession):
+    recovery_key: str
+
+
+class DeviceSession(BaseModel):
+    id: UUID
+    device_name: str | None
+    last_refreshed_at: datetime
+    current: bool

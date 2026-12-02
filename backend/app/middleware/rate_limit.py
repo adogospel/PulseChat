@@ -28,3 +28,5 @@ class AttemptLimit:
 
 login_limit = AttemptLimit(10)
 register_limit = AttemptLimit(5)
+recovery_limit = AttemptLimit(5)
+identity_change_limit = AttemptLimit(5)

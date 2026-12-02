@@ -122,6 +122,11 @@ async def overflowed(connection: Connection) -> int:
     return 4410
 
 
+async def revoked(connection: Connection) -> int:
+    await connection.revoked.wait()
+    return 4401
+
+
 @router.websocket("/ws")
 async def websocket(
     socket: WebSocket,
@@ -142,12 +147,14 @@ async def websocket(
         return
     try:
         async with sessions() as db:
-            await require_active(db, ticket.user_id)
+            await require_active(db, ticket.user_id, ticket.session_id)
     except (SessionInactive, SQLAlchemyError):
         await socket.close(code=1008)
         return
 
-    connection = Connection(ticket.user_id, ticket.authenticated_until)
+    connection = Connection(
+        ticket.user_id, ticket.authenticated_until, ticket.session_id
+    )
     await socket.accept(subprotocol=PROTOCOL)
     connection.push(
         event(
@@ -164,13 +171,18 @@ async def websocket(
         if not await manager.add(connection, sessions):
             code = 4429
             return
+        async with sessions() as db:
+            await require_active(db, connection.user_id, connection.session_id)
         tasks = {
             asyncio.create_task(receiver(socket, connection, sessions)),
             asyncio.create_task(sender(socket, connection)),
             asyncio.create_task(overflowed(connection)),
+            asyncio.create_task(revoked(connection)),
         }
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         code = max(task.result() for task in done)
+    except SessionInactive:
+        code = 4401
     except (WebSocketDisconnect, OSError, RuntimeError):
         code = 1000
     except SQLAlchemyError:

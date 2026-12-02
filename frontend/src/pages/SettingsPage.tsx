@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { IdentitySettings } from "@/features/profile/IdentitySettings"
 import { logout } from "@/services/auth.service"
 import { updateProfile } from "@/services/user.service"
 import { useAuthStore } from "@/stores/auth.store"
@@ -80,7 +81,7 @@ function ProfileForm({ user }: { user: PublicUser }) {
           <div className="min-w-0"><dt className="text-xs text-zinc-400">Username</dt><dd className="mt-1 text-sm [overflow-wrap:anywhere]">@{user.username}</dd></div>
           {user.email
             ? <div className="min-w-0"><dt className="text-xs text-zinc-400">Email</dt><dd className="mt-1 text-sm [overflow-wrap:anywhere]">{user.email}</dd></div>
-            : <div><dt className="text-xs text-zinc-400">Account</dt><dd className="mt-1 text-sm">Guest</dd></div>}
+            : <div><dt className="text-xs text-zinc-400">Account</dt><dd className="mt-1 text-sm">Pseudonymous identity</dd></div>}
         </dl>
         <div className="grid gap-2">
           <Label htmlFor="profile-name">Display name</Label>
@@ -110,8 +111,9 @@ function ProfileForm({ user }: { user: PublicUser }) {
         <Switch checked={enabled} aria-labelledby="profile-notifications" aria-describedby="profile-notification-description"
           onCheckedChange={(checked) => useUiStore.getState().setNotifications(user.id, checked)} />
       </section>
+      <IdentitySettings user={user} />
       <InstallPrompt />
-      {!user.email && <p className="text-sm text-zinc-400">Signing out permanently ends access to this guest profile.</p>}
+      {!user.email && <p className="text-sm text-zinc-400">Keep your PulseRecovery key before signing out.</p>}
       <Button variant="outline" disabled={signingOut} onClick={() => void signOut()}
         className="min-h-11 justify-self-start rounded-xl border-rose-400/25 px-4 text-rose-200 hover:bg-rose-500/15">
         <LogOut aria-hidden="true" /> {signingOut ? "Signing out…" : "Sign out"}

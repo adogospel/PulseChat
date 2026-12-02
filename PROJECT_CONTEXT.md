@@ -8,8 +8,8 @@ real-time instant messaging.
 ## MVP Scope
 
 - User registration and authentication
-- Username-only guest sessions with server-assigned, persisted identities
-- Access and refresh token management
+- Pseudonymous onboarding with a persistent UUID, public PulseID and PulseRecovery
+- Session-bound access and refresh tokens, device listing and revocation
 - User search
 - Private conversations
 - Persistent text messages

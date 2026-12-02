@@ -14,7 +14,12 @@ os.environ.setdefault("JWT_SECRET_KEY", uuid4().hex + uuid4().hex)
 from app.core.config import settings  # noqa: E402
 from app.dependencies.database import get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.middleware.rate_limit import login_limit, register_limit  # noqa: E402
+from app.middleware.rate_limit import (  # noqa: E402
+    identity_change_limit,
+    login_limit,
+    recovery_limit,
+    register_limit,
+)
 
 
 @pytest.fixture
@@ -47,6 +52,8 @@ async def client(db_sessions) -> AsyncIterator[AsyncClient]:
 
     login_limit.attempts.clear()
     register_limit.attempts.clear()
+    recovery_limit.attempts.clear()
+    identity_change_limit.attempts.clear()
     app.dependency_overrides[get_db] = override_db
     try:
         async with AsyncClient(

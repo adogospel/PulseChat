@@ -19,8 +19,10 @@ MAX_FRAME_BYTES = 65536
 class Connection:
     user_id: UUID
     authenticated_until: datetime
+    session_id: UUID
     queue: asyncio.Queue[str] = field(default_factory=lambda: asyncio.Queue(maxsize=64))
     overflow: asyncio.Event = field(default_factory=asyncio.Event)
+    revoked: asyncio.Event = field(default_factory=asyncio.Event)
     typing: dict[UUID, tuple[UUID, float]] = field(default_factory=dict)
 
     def push(self, frame: str) -> None:
@@ -47,7 +49,13 @@ class ConnectionManager:
 
     def publish(self, user_id: UUID, frame: str) -> None:
         for connection in self.clients.get(user_id, ()):
-            connection.push(frame)
+            if not connection.revoked.is_set():
+                connection.push(frame)
+
+    def revoke(self, user_id: UUID, sessions: set[UUID]) -> None:
+        for connection in self.clients.get(user_id, ()):
+            if connection.session_id in sessions:
+                connection.revoked.set()
 
     def _publish_presence(self, user_id, peers, online, last_seen_at) -> None:
         frame = event(

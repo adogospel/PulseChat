@@ -57,7 +57,7 @@ export function ContactsPage() {
         <label htmlFor="contact-search" className="sr-only">Search people</label>
         <div className="relative">
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-zinc-400" />
-          <Input id="contact-search" type="search" autoComplete="off" placeholder="Search by name or username"
+          <Input id="contact-search" type="search" autoComplete="off" placeholder="Search by name, username or PulseID"
             maxLength={80} value={search} onChange={(event) => setSearch(event.target.value)}
             className="h-12 rounded-xl border-white/10 bg-[#151518] pl-11 placeholder:text-zinc-400" />
         </div>
@@ -69,7 +69,7 @@ export function ContactsPage() {
           {canSearch && !waiting && directory.isError && <EmptyState icon={SearchX} title="Couldn't search contacts"
             action={<Button variant="outline" onClick={() => void directory.refetch()}>Try again</Button>} />}
           {canSearch && !waiting && directory.data?.length === 0 && <EmptyState icon={SearchX} title="No people found"
-            description="Try another name or username." />}
+            description="Check the name, username or exact PulseID." />}
           {canSearch && !waiting && (directory.data?.length ?? 0) > 0 && (
             <ul aria-label="Search results" className="divide-y divide-white/[0.075] rounded-xl border border-white/[0.085] bg-[#111114]">
               {directory.data?.map((person) => (
