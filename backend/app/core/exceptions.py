@@ -36,3 +36,7 @@ class InvalidReplyTarget(Exception):
 
 class SessionInactive(Exception):
     pass
+
+
+class ConversationReadOnly(Exception):
+    pass

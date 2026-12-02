@@ -103,3 +103,9 @@ and advanced offline message synchronization.
 - PostgreSQL stores contact privacy, consent, blocks, confidential reports, report review state, sanctions, audit events and personal data requests. Staff review exposes selected report evidence. Conversation history continues to require membership.
 - Suspension and ban revoke user session families and close affected live connections. Restriction limits new contact requests and message sends. Report decisions, sanction changes, evidence access and erasure resolutions are recorded in the audit log.
 - PulseChat 1.1 stays on one worker. Aggregate process metrics are available in the staff console. Follow [deployment](docs/DEPLOYMENT.md) for enrollment, secrets and operator configuration before enabling controlled beta access.
+
+## PulseLink and PulseTemp
+
+PulseLink creates signed-in, single-use invitations with cryptographically random tokens stored only as digests. The recipient approves the proposed terms before opening a conversation. The initial link is shared in a URL fragment.
+
+PulseTemp adds consent-based timed closures, ephemeral conversation purge and member-level archives and history boundaries. See [database](docs/DATABASE.md), [API](docs/API.md) and [backup policy](docs/SECURITY.md#pulsetemp-retention-and-restores).

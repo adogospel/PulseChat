@@ -26,6 +26,8 @@ export const serverEventSchema = z.discriminatedUnion("type", [
     payload: z.object({ conversation_id: conversationId, user_id: userId, message_id: messageIdSchema }) }),
   z.object({ type: z.literal("conversation.updated"), request_id: requestId,
     payload: z.object({ conversation: conversationSchema }) }),
+  z.object({ type: z.literal("conversation.lifecycle"), request_id: requestId,
+    payload: z.object({ conversation_id: conversationId, discard_history: z.boolean(), expired: z.boolean(), hidden_through: z.string().nullable() }) }),
   z.object({ type: z.literal("requests.updated"), request_id: requestId, payload: z.object({}) }),
   z.object({ type: z.literal("relationship.updated"), request_id: requestId, payload: z.object({ user_id: userId }) }),
   z.object({ type: z.literal("presence.updated"), request_id: requestId,

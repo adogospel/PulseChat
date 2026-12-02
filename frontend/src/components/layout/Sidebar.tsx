@@ -31,7 +31,9 @@ function ConversationRow({ item, userId, now }: { item: Conversation; userId: st
         </span>
         <span className="flex min-w-0 items-center gap-2">
           <span className={cn("min-w-0 flex-1 truncate text-[0.77rem]", item.unread_count ? "text-zinc-200" : "text-zinc-400")}>
-            {last ? `${last.sender_id === userId ? "You: " : ""}${last.content}` : "Start the conversation"}
+            {item.state === "expired" ? "Conversation expired" : last
+              ? `${last.sender_id === userId ? "You: " : ""}${last.content}`
+              : item.state === "closed" ? "Closed conversation" : "Start the conversation"}
           </span>
           {item.unread_count > 0 && <span aria-hidden="true" className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[#5145db] px-1 text-[0.6rem] font-bold text-white">{item.unread_count > 99 ? "99+" : item.unread_count}</span>}
         </span>
@@ -47,10 +49,12 @@ interface SidebarProps {
   incomplete: boolean
   retry?: () => void
   error: boolean
+  archived?: boolean
+  onToggleArchive?: () => void
   className?: string
 }
 
-export function Sidebar({ conversations, userId, loading, incomplete, retry, error, className }: SidebarProps) {
+export function Sidebar({ conversations, userId, loading, incomplete, retry, error, className, archived, onToggleArchive }: SidebarProps) {
   const [search, setSearch] = useState("")
   const now = useNow()
   const query = search.trim().toLocaleLowerCase()
@@ -69,7 +73,8 @@ export function Sidebar({ conversations, userId, loading, incomplete, retry, err
   } else if (!filtered.length) {
     content = query
       ? <EmptyState icon={SearchX} title={incomplete ? "Searching conversations…" : "No matching conversations"} description={incomplete ? undefined : "Try a name, username, or message."} />
-      : <EmptyState icon={MessageSquareDashed} title="No conversations yet" description="Find someone to start a private conversation." action={<Link to="/contacts" className="chat-secondary">Find a person</Link>} />
+      : archived ? <EmptyState icon={MessageSquareDashed} title="No archived conversations" />
+        : <EmptyState icon={MessageSquareDashed} title="No conversations yet" description="Find someone to start a private conversation." action={<Link to="/contacts" className="chat-secondary">Find a person</Link>} />
   } else {
     content = filtered.map((item) => <ConversationRow key={item.id} item={item} userId={userId} now={now} />)
   }
@@ -78,7 +83,10 @@ export function Sidebar({ conversations, userId, loading, incomplete, retry, err
     <aside aria-label="Conversations" className={cn("min-h-0 min-w-0 flex flex-col bg-[#111114] lg:border-r lg:border-white/[0.08]", className)}>
       <div className="shrink-0 px-4 pt-4 pb-3 sm:px-5 sm:pt-6">
         <div className="mb-4 flex items-center justify-between gap-2">
-          <h1 className="text-[1.45rem] leading-none font-semibold tracking-[-0.045em]">Messages</h1>
+          <h1 className="text-[1.45rem] leading-none font-semibold tracking-[-0.045em]">{archived ? "Archived" : "Messages"}</h1>
+          {onToggleArchive && <Button size="sm" variant="ghost" aria-pressed={archived} onClick={onToggleArchive}>
+            {archived ? "Inbox" : "Archive"}
+          </Button>}
           <Tooltip>
             <TooltipTrigger render={<Link to="/contacts" aria-label="New conversation" className="grid size-11 place-items-center rounded-xl border border-indigo-400/25 bg-indigo-500/15 text-indigo-200 transition-colors hover:bg-indigo-500/25 focus-visible:outline-2 focus-visible:outline-indigo-400" />}>
               <Plus aria-hidden="true" className="size-[19px]" />

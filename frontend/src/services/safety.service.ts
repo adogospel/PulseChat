@@ -1,6 +1,7 @@
 import axios from "axios"
 
 import { api, authApi } from "@/services/api"
+import type { Terms } from "@/types/lifecycle.types"
 
 export interface Privacy {
   visibility: "public" | "private" | "invisible"
@@ -25,6 +26,7 @@ export interface ConversationRequest {
   state: "pending" | "accepted" | "rejected" | "cancelled" | "expired"
   conversation_id: string | null
   expires_at: string
+  terms?: Terms | null
 }
 
 export type ReportTarget = { type: "user" | "message" | "request"; ref: string; label: string }
@@ -46,8 +48,8 @@ export async function listRequests(signal?: AbortSignal) {
   return (await api.get<ConversationRequest[]>("/safety/requests", { signal })).data
 }
 
-export async function requestContact(userId: string, introduction: string, challenge?: string) {
-  return (await api.post<ConversationRequest>("/safety/requests", { user_id: userId, introduction, challenge })).data
+export async function requestContact(userId: string, introduction: string, challenge?: string, terms?: Terms) {
+  return (await api.post<ConversationRequest>("/safety/requests", { user_id: userId, introduction, challenge, terms })).data
 }
 
 export async function decideRequest(id: string, action: "accept" | "reject" | "cancel") {

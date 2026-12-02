@@ -34,3 +34,11 @@ A conversation row is locked before allocating a message ID or advancing a curso
 Revision `0005_identity_sessions` assigns every user a unique random `pulse_id`, adds a nullable unique index on `recovery_hash` and adds a nullable device label to existing refresh-token rows. Existing user and session UUIDs, token hashes, conversation membership and message rows are preserved. Recovery digests for existing pseudonymous users are set when the user generates a key from their authenticated browser.
 
 The UUID identifies a user permanently. A PulseID can rotate without changing that UUID. Refresh-token successors keep the same session UUID. Revocation updates the active rows in that family inside a transaction and invalidates its access JWTs. Recovery rotates the key and revokes all previous families before issuing a new one.
+
+## PulseLink and PulseTemp
+
+Revision `0008_pulsetemp` keeps existing conversations active and permanent with their original IDs and content. A partial unique index reserves each ordered pair while its conversation is active. An elapsed deadline is checked at read and write time. Pair advisory locks and conversation row locks serialize admissions, closures, consent and message writes. New admissions free an elapsed active slot before inserting a new conversation.
+
+The deadline index supports the periodic sweeper. Each transaction handles one conversation and deletes at most 500 messages newest first, so quoted messages and read-cursor foreign keys remain consistent. Eight batches can run per five-second sweep. This is a work bound, not a deletion-time guarantee for a backlog. Cursor and clear-history metadata are removed for expired PulseTemp chats. The tombstone retains the conversation ID, membership, status and deadline. Accepted request introductions are cleared. Closed retained conversations keep their messages.
+
+`conversation_members.hidden_through` is a per-user message-ID boundary and does not reference a message row. Individual archives store a timestamp. `retention_offers` stores one pending proposal per conversation. `request_mutes` stores directional contact preferences. `pulse_links` stores a digest, terms and validity dates. Expired links are eligible for metadata cleanup seven days after their validity deadline.

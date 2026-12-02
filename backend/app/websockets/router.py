@@ -14,6 +14,7 @@ from app.core import metrics
 from app.core.config import settings
 from app.core.exceptions import (
     ContactRestricted,
+    ConversationReadOnly,
     ConversationUnavailable,
     IdempotencyConflict,
     InvalidReadCursor,
@@ -37,6 +38,10 @@ from app.websockets.security import PROTOCOL, tickets
 router = APIRouter()
 logger = logging.getLogger(__name__)
 ERROR_CODES = {
+    ConversationReadOnly: (
+        "conversation_read_only",
+        "This conversation is closed or expired",
+    ),
     ContactRestricted: ("contact_restricted", "This conversation is read-only"),
     ConversationUnavailable: ("conversation_not_found", "Conversation not found"),
     IdempotencyConflict: ("idempotency_conflict", "Client message ID is already used"),
@@ -110,6 +115,7 @@ async def receiver(socket: WebSocket, connection: Connection, sessions) -> int:
             )
         except (
             ContactRestricted,
+            ConversationReadOnly,
             ConversationUnavailable,
             IdempotencyConflict,
             InvalidReadCursor,

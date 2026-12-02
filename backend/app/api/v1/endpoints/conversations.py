@@ -39,9 +39,10 @@ async def list_mine(
     db: Database,
     after: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    archived: bool = False,
 ):
     return await list_conversations(
-        db, user.id, manager.is_online, after=after, limit=limit
+        db, user.id, manager.is_online, after=after, limit=limit, archived=archived
     )
 
 

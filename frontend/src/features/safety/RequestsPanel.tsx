@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { SafetyDialog, type SafetyAction } from "@/features/safety/SafetyDialog"
 import { decideRequest, listRequests, markRequestsSeen, safetyError } from "@/services/safety.service"
+import { permanent, retentionLabel } from "@/types/lifecycle.types"
 
 export function RequestsPanel() {
   const [open, setOpen] = useState(false)
@@ -51,9 +52,10 @@ export function RequestsPanel() {
             <span className="text-xs capitalize text-zinc-400">{row.state}</span>
           </div>
           <p className="whitespace-pre-wrap text-sm text-zinc-300 [overflow-wrap:anywhere]">{row.introduction}</p>
+          <p className="text-sm text-indigo-200">{retentionLabel(row.terms ?? permanent)}</p>
           <div className="flex flex-wrap gap-1">
             {row.state === "pending" && (row.incoming ? <>
-              <Button className="chat-primary" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: "accept" })}>Accept</Button>
+              <Button className="chat-primary" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: "accept" })}>Accept request and terms</Button>
               <Button variant="outline" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: "reject" })}>Decline</Button>
             </> : <Button variant="outline" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: "cancel" })}>Cancel request</Button>)}
             {row.state === "accepted" && row.conversation_id && <Button variant="outline" onClick={() => void navigate(`/chat/${row.conversation_id}`)}>Open conversation</Button>}

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
@@ -18,13 +18,14 @@ import { notificationsEnabled } from "@/stores/ui.store"
 export function ChatLayout() {
   const user = useAuthStore((state) => state.user)
   const userId = user?.id
-  const directory = useConversationDirectory()
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const directory = useConversationDirectory(archiveOpen)
   const { pathname } = useLocation()
   const activeConversation = useMatch("/chat/:id")?.params.id
   const navigate = useNavigate()
   const shell = useRef<HTMLDivElement>(null)
   const messagesHome = pathname === "/chat"
-  const unread = directory.items.reduce((total, conversation) => total + conversation.unread_count, 0)
+  const unread = archiveOpen ? 0 : directory.items.reduce((total, conversation) => total + conversation.unread_count, 0)
 
   useEffect(() => {
     const element = shell.current
@@ -108,6 +109,7 @@ export function ChatLayout() {
           )}>
             <div className="lg:hidden"><ConnectionBanner /></div>
             <Sidebar conversations={directory.items} userId={user.id} loading={directory.isPending}
+              archived={archiveOpen} onToggleArchive={() => setArchiveOpen((value) => !value)}
               incomplete={directory.hasNextPage} error={directory.isError} retry={directory.retry} className="flex-1" />
           </div>
           <main id="main-content" className={cn(

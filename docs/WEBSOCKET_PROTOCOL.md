@@ -53,3 +53,9 @@ The [API contract](API.md#messaging) defines message and conversation objects. E
 ## Contact restrictions
 
 Creation goes through REST request acceptance. Existing conversations retain their established membership. Message sends, typing and read commands validate membership and the current block relationship, including on already-open sockets. A block returns `contact_restricted` for affected commands, withdraws pending requests and removes presence in both directions. History remains available to both members. Presence events apply the sender’s online and last-seen preferences independently. Verification is completed through `POST /api/v1/safety/message-challenge`, which leaves any remaining cooldown or suspension in effect.
+
+## Conversation lifecycle
+
+`conversation.lifecycle` signals a changed conversation to the affected devices. Its payload includes `conversation_id`, `discard_history`, `expired` and nullable `hidden_through`. Both participants receive the event after closure, expiration, a retention proposal, a decision or creation through a PulseLink. Archiving, clearing history and muting requests send the event only to the caller’s devices. Clients refresh conversation summaries and pending proposals. A discard event removes cached content immediately. Reconnect refreshes the lifecycle before replaying history.
+
+Message, receipt and typing commands fail with `conversation_read_only` after closure or expiration, including on existing sockets. A recipient’s own clear-history watermark applies to old message IDs and quoted previews. The browser estimates elapsed time from `server_time`. PostgreSQL makes the authorization decision.

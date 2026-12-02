@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { mergeConversation } from "@/features/conversations/conversations.queries"
+import { PulseLinkDialog } from "@/features/conversations/PulseLinkDialog"
 import { RequestsPanel } from "@/features/safety/RequestsPanel"
 import { SafetyDialog, type SafetyAction } from "@/features/safety/SafetyDialog"
 import { useDebounce } from "@/hooks/useDebounce"
@@ -20,6 +21,7 @@ import { useAuthStore } from "@/stores/auth.store"
 import type { Contact } from "@/services/safety.service"
 
 export function ContactsPage() {
+  const [showLink, setShowLink] = useState(false)
   const [search, setSearch] = useState("")
   const [safety, setSafety] = useState<SafetyAction>()
   const query = useDebounce(search.trim(), 300)
@@ -63,7 +65,9 @@ export function ContactsPage() {
             <p className="text-sm text-zinc-400">Find someone to start a conversation.</p>
           </div>
         </div>
+        <Button className="mb-3" variant="outline" onClick={() => setShowLink(true)}>Create PulseLink</Button>
         <RequestsPanel />
+        {showLink && <PulseLinkDialog onClose={() => setShowLink(false)} />}
         <label htmlFor="contact-search" className="sr-only">Search people</label>
         <div className="relative">
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-zinc-400" />

@@ -1,4 +1,5 @@
 from app.models.conversation import Conversation
+from app.models.conversation_control import PulseLink, RequestMute, RetentionOffer
 from app.models.conversation_member import ConversationMember
 from app.models.message import Message
 from app.models.refresh_token import RefreshToken
@@ -15,6 +16,9 @@ __all__ = [
     "Message",
     "RefreshToken",
     "Report",
+    "PulseLink",
+    "RequestMute",
+    "RetentionOffer",
     "Sanction",
     "StaffCredential",
     "StaffSession",

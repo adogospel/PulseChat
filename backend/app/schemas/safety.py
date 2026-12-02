@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
 
 from app.schemas.conversation import DirectoryUser
+from app.schemas.lifecycle import Terms
 from app.schemas.user import database_text
 
 Visibility = Literal["public", "private", "invisible"]
@@ -32,6 +33,7 @@ class RequestInput(BaseModel):
         AfterValidator(database_text),
     ]
     challenge: Challenge | None = None
+    terms: Terms | None = None
 
 
 class RequestView(BaseModel):
@@ -44,6 +46,7 @@ class RequestView(BaseModel):
     conversation_id: UUID | None
     created_at: datetime
     expires_at: datetime
+    terms: Terms | None = None
 
 
 class ReportInput(BaseModel):

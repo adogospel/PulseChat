@@ -172,3 +172,16 @@ Run the local stack with `docker compose up --build --wait` and open http://loca
 - The local HTTP and WebSocket probe verified the manifest, network-only API handling in the service worker, and protected staff API denial. Four concurrent HTTP streams completed 48 requests with 48 HTTP 200 responses at 17.03 requests/s and 155.39 ms p95. Two independent guests delivered and persisted all 20 messages at 12.99 messages/s and 156.34 ms p95 through Nginx. These measurements describe the test workload.
 - Before beta invitation, configure the HTTPS origin, staff TOTP encryption key, live Turnstile keys and support inbox. Verify Turnstile on the intended domain, browser-native PWA installation and target-device behavior. The local browser automation runtime failed to initialize, so native app launch was not rechecked. Review the policy drafts before commercial use. See [deployment](docs/DEPLOYMENT.md), [security](docs/SECURITY.md) and [testing](docs/TESTING.md).
 - The next entry point is a separately authorized controlled beta rollout. Changes for 1.2 require their own scope.
+
+## PulseChat 1.2 — Blocks 1 and 2 — PulseLink, PulseTemp and conversation control
+
+**Status: COMPLETE for local validation.**
+
+- PulseLink introduces revocable, single-use invitations with preview and explicit acceptance by an authenticated recipient. Links expire within 24 hours and use the existing contact safeguards.
+- PulseTemp supports permanent chat, scheduled closing with history and ephemeral purge. Explicit consent applies to retention changes and reopening. The app supports personal archives, hiding past history on the caller’s devices and declining new contact requests.
+- PostgreSQL timestamps authorize reads and writes independently of the sweep worker. The 0008 migration preserves legacy permanent histories. The sweeper removes ephemeral content in bounded batches. Report evidence remains access-controlled and its text has a 90-day lifetime.
+- A live local WebSocket exchange and Uvicorn restart verified expiry and physical purge. The restore smoke verified that applying the authoritative policy to an older permanent copy purges its already expired message. Alembic reached 0008 with no model drift and confirmed conservation of the pre-migration record.
+- 49 backend tests and 26 frontend tests passed. Coverage includes concurrent expiry and sends, two independent login sessions, report evidence, reopening, and single-use invitations. Vite, ESLint, Ruff and OpenAPI checks passed.
+- Docker Desktop returned an engine error. Runtime tests used an isolated PostgreSQL 17.12 instance and local Uvicorn. The Compose configuration passed static validation.
+- A restore requires a trustworthy current retention checkpoint before the restored database can serve application traffic. The application cannot remove copies outside PulseChat or erase backups before their scheduled expiry.
+- The next entry point is Block 3 once its requirements are supplied. See [API](docs/API.md), [WebSocket](docs/WEBSOCKET_PROTOCOL.md), [database](docs/DATABASE.md), and [security and restore procedure](docs/SECURITY.md#pulsetemp-retention-and-restores).

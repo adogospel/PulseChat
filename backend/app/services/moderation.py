@@ -224,8 +224,14 @@ async def review_evidence(db: AsyncSession, actor: User, id: UUID):
         "id": id,
         "category": report.category,
         "state": report.state,
-        "description": report.description,
-        "evidence": report.evidence,
+        "description": report.description
+        if report.evidence_expires_at is None
+        or report.evidence_expires_at > datetime.now(UTC)
+        else None,
+        "evidence": report.evidence
+        if report.evidence_expires_at is None
+        or report.evidence_expires_at > datetime.now(UTC)
+        else None,
     }
 
 

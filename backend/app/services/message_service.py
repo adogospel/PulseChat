@@ -4,11 +4,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
+    ConversationReadOnly,
     IdempotencyConflict,
     InvalidReadCursor,
     InvalidReplyTarget,
 )
-from app.models import Message, User
+from app.models import Conversation, Message, User
+from app.repositories.conversation_repository import database_time, lock_conversation
 from app.repositories.message_repository import message_page, store_message
 from app.schemas.message import (
     MessagePage,
@@ -25,7 +27,7 @@ async def send_message(
     db: AsyncSession, user_id: UUID, data: SendMessage, *, enforce_abuse: bool = False
 ):
     await require_contact(db, data.conversation_id, user_id)
-    await require_membership(db, data.conversation_id, user_id, lock=True)
+    member = await require_membership(db, data.conversation_id, user_id, lock=True)
     if enforce_abuse:
         known = await db.scalar(
             select(Message.id).where(
@@ -40,14 +42,23 @@ async def send_message(
     reply = None
     if data.reply_to_id is not None:
         reply = await db.get(Message, int(data.reply_to_id))
-        if reply is None or reply.conversation_id != data.conversation_id:
+        if (
+            reply is None
+            or reply.conversation_id != data.conversation_id
+            or reply.id <= (member.hidden_through or 0)
+        ):
             raise InvalidReplyTarget
     message, created = await store_message(db, user_id, data)
+    conversation = await db.get(Conversation, data.conversation_id)
+    if conversation.effective_state(await database_time(db)) != "active":
+        raise ConversationReadOnly
     if (
         message.conversation_id != data.conversation_id
         or message.content != data.content
         or message.reply_to_id != (reply.id if reply else None)
     ):
+        raise IdempotencyConflict
+    if not created and message.id <= (member.hidden_through or 0):
         raise IdempotencyConflict
     return message_view(message, reply), created
 
@@ -64,7 +75,11 @@ async def mark_read(
     await require_contact(db, data.conversation_id, user_id)
     member = await require_membership(db, data.conversation_id, user_id, lock=True)
     target = await db.get(Message, int(data.message_id))
-    if target is None or target.conversation_id != data.conversation_id:
+    if (
+        target is None
+        or target.conversation_id != data.conversation_id
+        or target.id <= (member.hidden_through or 0)
+    ):
         raise InvalidReadCursor
     if target.id <= (member.last_read_message_id or 0):
         return str(member.last_read_message_id), False
@@ -81,14 +96,21 @@ async def history(
     after: str | None,
     limit: int,
 ) -> MessagePage:
-    await require_membership(db, conversation_id, user_id)
+    member = await require_membership(db, conversation_id, user_id)
+    conversation: Conversation = await lock_conversation(db, conversation_id)
+    await db.refresh(member)
+    if conversation.effective_state(await database_time(db)) == "expired":
+        return MessagePage(items=[], next_cursor=None)
     rows = await message_page(
         db,
         conversation_id,
         before=int(before) if before is not None else None,
         after=int(after) if after is not None else None,
         limit=limit + 1,
+        hidden_through=member.hidden_through or 0,
     )
+    if conversation.effective_state(await database_time(db)) == "expired":
+        return MessagePage(items=[], next_cursor=None)
     items = [message_view(message, reply) for message, reply in rows[:limit]]
     return MessagePage(
         items=items,

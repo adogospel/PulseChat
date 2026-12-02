@@ -11,6 +11,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -44,6 +45,7 @@ class ConversationRequest(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retention_terms: Mapped[dict | None] = mapped_column(JSONB)
 
 
 class Block(Base):
@@ -82,6 +84,9 @@ class Report(Base):
     category: Mapped[str] = mapped_column(String(20))
     description: Mapped[str | None] = mapped_column(String(500))
     evidence: Mapped[str | None] = mapped_column(String(4000))
+    evidence_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), index=True
+    )
     state: Mapped[str] = mapped_column(String(10), server_default="pending")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.db.session import AsyncSessionLocal, engine
 from app.middleware.error_handler import validation_error
 from app.services.contact_safety import expire_requests
+from app.services.conversation_lifecycle import sweep_one
 from app.services.retention import prune, security_event
 from app.websockets.manager import manager
 from app.websockets.router import router as websocket_router
@@ -26,6 +27,7 @@ async def lifespan(_app: FastAPI):
     expiry = asyncio.create_task(manager.run_typing_expiry())
     requests = asyncio.create_task(expire_contact_requests())
     retention = asyncio.create_task(prune_old_events())
+    conversations = asyncio.create_task(expire_conversations())
     try:
         yield
     finally:
@@ -33,7 +35,10 @@ async def lifespan(_app: FastAPI):
         expiry.cancel()
         requests.cancel()
         retention.cancel()
-        await asyncio.gather(expiry, requests, retention, return_exceptions=True)
+        conversations.cancel()
+        await asyncio.gather(
+            expiry, requests, retention, conversations, return_exceptions=True
+        )
         await engine.dispose()
 
 
@@ -56,6 +61,20 @@ async def prune_old_events():
             await prune()
         except SQLAlchemyError:
             logging.getLogger(__name__).warning('{"event":"retention_failed"}')
+
+
+async def expire_conversations():
+    while True:
+        try:
+            for _ in range(8):
+                async with AsyncSessionLocal() as db:
+                    if not await sweep_one(db):
+                        break
+        except (SQLAlchemyError, OSError):
+            logging.getLogger(__name__).warning(
+                '{"event":"conversation_expiry_failed"}'
+            )
+        await asyncio.sleep(5)
 
 
 app = FastAPI(

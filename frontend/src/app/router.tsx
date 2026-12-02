@@ -9,6 +9,11 @@ import { NotFoundPage } from "@/pages/NotFoundPage"
 
 export const router = createBrowserRouter([
   { path: "/", element: <HomeRedirect /> },
+  {
+    path: "/invite",
+    HydrateFallback: LoadingScreen,
+    lazy: async () => ({ Component: (await import("@/pages/InvitePage")).InvitePage }),
+  },
   ...([["privacy", "privacy"], ["terms", "terms"], ["community", "community"], ["support", "contact"]] as const)
     .map(([path, policy]) => ({
       path: `/${path}`,

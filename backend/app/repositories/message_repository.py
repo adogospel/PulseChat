@@ -41,6 +41,7 @@ async def message_page(
     before: int | None,
     after: int | None,
     limit: int,
+    hidden_through: int = 0,
 ) -> list[tuple[Message, Message | None]]:
     quoted = aliased(Message)
     query = (
@@ -49,8 +50,9 @@ async def message_page(
             quoted,
             (quoted.id == Message.reply_to_id)
             & (quoted.conversation_id == Message.conversation_id),
+            # Quoted content follows the same viewer boundary as history.
         )
-        .where(Message.conversation_id == conversation_id)
+        .where(Message.conversation_id == conversation_id, Message.id > hidden_through)
     )
     if before is not None:
         query = query.where(Message.id < before)
@@ -58,6 +60,6 @@ async def message_page(
         query = query.where(Message.id > after)
     order = Message.id.asc() if after is not None else Message.id.desc()
     return [
-        (item, reply)
+        (item, reply if reply and reply.id > hidden_through else None)
         for item, reply in await db.execute(query.order_by(order).limit(limit))
     ]

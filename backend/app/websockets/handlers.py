@@ -59,6 +59,8 @@ async def handle(
 
         # The session has closed and committed before any frame is enqueued.
         if isinstance(message, SendEvent):
+            if mine is not None and mine.state != "active":
+                return
             payload = {"message": stored.model_dump(mode="json")}
             connection.push(event("message.ack", payload, message.request_id))
             if mine is None:
@@ -77,7 +79,19 @@ async def handle(
         if isinstance(message, SendEvent):
             manager.publish(user_id, frame)
         peer = mine.peer.id
-        manager.publish(peer, frame)
+        if (
+            isinstance(message, SendEvent)
+            and stored.reply
+            and theirs
+            and theirs.hidden_through
+            and int(stored.reply.id) <= int(theirs.hidden_through)
+        ):
+            safe = stored.model_copy(update={"reply": None})
+            manager.publish(
+                peer, event("message.new", {"message": safe.model_dump(mode="json")})
+            )
+        else:
+            manager.publish(peer, frame)
         manager.publish(
             user_id, event("conversation.updated", {"conversation": mine.model_dump()})
         )

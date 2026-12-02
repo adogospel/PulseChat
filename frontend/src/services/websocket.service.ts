@@ -1,5 +1,5 @@
 import { queryClient } from "@/app/query-client"
-import { refreshConversationQueries, mergeConversation } from "@/features/conversations/conversations.queries"
+import { cachedConversation, refreshConversationQueries, refreshLifecycle, mergeConversation, scrubConversation, sweepConversationCache } from "@/features/conversations/conversations.queries"
 import { addMessages, syncHistory, timelineWatermarks } from "@/features/messages/messages.queries"
 import { publishIncomingMessage } from "@/features/messages/notifications"
 import { api } from "@/services/api"
@@ -8,6 +8,7 @@ import { useChatStore } from "@/stores/chat.store"
 import { usePresenceStore } from "@/stores/presence.store"
 import type { DraftMessage, Message, OptimisticMessage } from "@/types/message.types"
 import { WS_PROTOCOL, serverEventSchema, type ClientEvent } from "@/types/websocket.types"
+import { remainingTime } from "@/types/conversation.types"
 
 const MAX_BACKOFF_MS = 30_000
 const ACK_TIMEOUT_MS = 12_000
@@ -23,6 +24,7 @@ interface RealtimeRun {
   reconnectAttempt: number
   reconnect?: ReturnType<typeof setTimeout>
   heartbeat?: ReturnType<typeof setInterval>
+  expirySweep?: ReturnType<typeof setInterval>
   handshake?: ReturnType<typeof setTimeout>
   controller?: AbortController
   socket?: WebSocket
@@ -107,6 +109,9 @@ function disconnect(run: RealtimeRun, socket: WebSocket) {
 
 async function catchUp(run: RealtimeRun, socket: WebSocket, signal: AbortSignal) {
   try {
+    await refreshConversationQueries()
+    await queryClient.invalidateQueries({ queryKey: ["realtime", "retention-offer"] })
+    if (signal.aborted || !isCurrent(run)) return
     for (const [id, cursor] of timelineWatermarks()) {
       if (!run.recovery.has(id)) run.recovery.set(id, cursor)
     }
@@ -166,6 +171,20 @@ function handleFrame(run: RealtimeRun, socket: WebSocket, signal: AbortSignal, r
     case "conversation.updated":
       mergeConversation(frame.payload.conversation)
       break
+    case "conversation.lifecycle": {
+      const { conversation_id: id, discard_history, expired, hidden_through } = frame.payload
+      if (discard_history) {
+        for (const [draftId, draft] of Object.entries(useChatStore.getState().optimistic)) {
+          if (draft.conversation_id === id) clearPending(run, draftId)
+        }
+        scrubConversation(id, expired, hidden_through ?? undefined)
+        run.recovery.delete(id)
+      }
+      void refreshLifecycle(id).catch(() => void refreshConversationQueries())
+      void queryClient.invalidateQueries({ queryKey: ["realtime", "retention-offer", id] })
+      if (expired) void queryClient.invalidateQueries({ queryKey: ["safety", "requests"] })
+      break
+    }
     case "requests.updated":
       void queryClient.invalidateQueries({ queryKey: ["safety", "requests"] })
       break
@@ -242,6 +261,7 @@ export function stopRealtime() {
   if (run) {
     stopAttempt(run)
     clearTimeout(run.reconnect)
+    clearInterval(run.expirySweep)
     for (const id of run.pending.keys()) clearPending(run, id)
     run.socket?.close()
   }
@@ -264,12 +284,15 @@ export function startRealtime(userId: string, version: number) {
     recovery: new Map(), pending: new Map(),
   }
   active = run
+  run.expirySweep = setInterval(sweepConversationCache, 1000)
   void connect(run)
 }
 
 function transmit(draft: OptimisticMessage) {
   const run = active
   const id = draft.client_message_id
+  const chat = cachedConversation(draft.conversation_id)
+  if (chat && (chat.can_message === false || remainingTime(chat, Date.now()) === 0)) return
   const payload: DraftMessage = {
     conversation_id: draft.conversation_id, content: draft.content, client_message_id: id,
     reply_to_id: draft.reply_to_id,

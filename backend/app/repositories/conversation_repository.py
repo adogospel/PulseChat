@@ -1,12 +1,16 @@
 from uuid import UUID
 
-from sqlalchemy import func, select, true
+from sqlalchemy import case, func, or_, select, text, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.models import Conversation, ConversationMember, Message, User
+from app.models import Conversation, ConversationMember, Message, RequestMute, User
 from app.repositories.safety_repository import blocked_between
+
+
+async def database_time(db: AsyncSession):
+    return (await db.execute(select(func.clock_timestamp()))).scalar_one()
 
 
 async def find_member(
@@ -34,18 +38,41 @@ async def lock_conversation(
     db: AsyncSession, conversation_id: UUID
 ) -> Conversation | None:
     return await db.scalar(
-        select(Conversation).where(Conversation.id == conversation_id).with_for_update()
+        select(Conversation)
+        .where(Conversation.id == conversation_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
 
 
 async def create_direct(
-    db: AsyncSession, user_id: UUID, peer_id: UUID
+    db: AsyncSession, user_id: UUID, peer_id: UUID, *, mode="permanent", deadline=None
 ) -> tuple[UUID, bool]:
     low, high = sorted((user_id, peer_id))
+    await db.execute(
+        update(Conversation)
+        .where(
+            Conversation.user_low_id == low,
+            Conversation.user_high_id == high,
+            Conversation.state == "active",
+            Conversation.expires_at <= func.clock_timestamp(),
+        )
+        .values(
+            state=case(
+                (Conversation.retention_mode == "ephemeral", "expired"), else_="closed"
+            ),
+            closed_at=func.coalesce(Conversation.closed_at, Conversation.expires_at),
+        )
+    )
     created = await db.scalar(
         insert(Conversation)
-        .values(user_low_id=low, user_high_id=high)
-        .on_conflict_do_nothing(constraint="uq_conversations_pair")
+        .values(
+            user_low_id=low, user_high_id=high, retention_mode=mode, expires_at=deadline
+        )
+        .on_conflict_do_nothing(
+            index_elements=["user_low_id", "user_high_id"],
+            index_where=text("state = 'active'"),
+        )
         .returning(Conversation.id)
     )
     if created is not None:
@@ -56,23 +83,28 @@ async def create_direct(
         await db.flush()
         return created, True
 
-    existing = await db.scalar(
-        select(Conversation.id).where(
-            Conversation.user_low_id == low, Conversation.user_high_id == high
-        )
-    )
+    existing = await find_direct(db, user_id, peer_id)
     if existing is None:
         raise RuntimeError("Conflicting direct conversation is unavailable")
     return existing, False
 
 
-async def find_direct(db: AsyncSession, user_id: UUID, peer_id: UUID) -> UUID | None:
+async def find_direct(
+    db: AsyncSession, user_id: UUID, peer_id: UUID, *, active_only: bool = True
+) -> UUID | None:
     low, high = sorted((user_id, peer_id))
-    return await db.scalar(
-        select(Conversation.id).where(
-            Conversation.user_low_id == low, Conversation.user_high_id == high
-        )
+    statement = select(Conversation.id).where(
+        Conversation.user_low_id == low, Conversation.user_high_id == high
     )
+    if active_only:
+        statement = statement.where(
+            Conversation.state == "active",
+            or_(
+                Conversation.expires_at.is_(None),
+                Conversation.expires_at > func.clock_timestamp(),
+            ),
+        )
+    return await db.scalar(statement.order_by(Conversation.created_at.desc()).limit(1))
 
 
 async def conversation_rows(
@@ -82,13 +114,17 @@ async def conversation_rows(
     conversation_id: UUID | None = None,
     after: UUID | None = None,
     limit: int = 51,
+    archived: bool = False,
 ):
     peer_member = aliased(ConversationMember)
     latest = aliased(
         Message,
         select(Message)
-        .where(Message.conversation_id == Conversation.id)
-        .correlate(Conversation)
+        .where(
+            Message.conversation_id == Conversation.id,
+            Message.id > func.coalesce(ConversationMember.hidden_through, 0),
+        )
+        .correlate(Conversation, ConversationMember)
         .order_by(Message.id.desc())
         .limit(1)
         .lateral(),
@@ -100,6 +136,7 @@ async def conversation_rows(
             Message.conversation_id == Conversation.id,
             Message.sender_id != user_id,
             Message.id > func.coalesce(ConversationMember.last_read_message_id, 0),
+            Message.id > func.coalesce(ConversationMember.hidden_through, 0),
         )
         .correlate(Conversation, ConversationMember)
         .scalar_subquery()
@@ -113,6 +150,11 @@ async def conversation_rows(
             latest,
             unread,
             blocked_between(user_id, User.id),
+            func.clock_timestamp(),
+            select(RequestMute.owner_id)
+            .where(RequestMute.owner_id == user_id, RequestMute.peer_id == User.id)
+            .correlate(User)
+            .exists(),
         )
         .select_from(ConversationMember)
         .join(Conversation, Conversation.id == ConversationMember.conversation_id)
@@ -129,6 +171,10 @@ async def conversation_rows(
     )
     if conversation_id is not None:
         query = query.where(Conversation.id == conversation_id)
+    elif archived:
+        query = query.where(ConversationMember.archived_at.is_not(None))
+    else:
+        query = query.where(ConversationMember.archived_at.is_(None))
     if after is not None:
         query = query.where(Conversation.id > after)
     return (await db.execute(query)).all()
@@ -141,7 +187,14 @@ async def find_peers(
     query = (
         select(ConversationMember.user_id)
         .join(mine, mine.conversation_id == ConversationMember.conversation_id)
+        .join(Conversation, Conversation.id == ConversationMember.conversation_id)
         .where(mine.user_id == user_id, ConversationMember.user_id != user_id)
+        .where(
+            or_(
+                Conversation.retention_mode != "ephemeral",
+                Conversation.expires_at > func.clock_timestamp(),
+            )
+        )
         .distinct()
     )
     if unblocked:

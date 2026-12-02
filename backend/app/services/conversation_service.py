@@ -3,9 +3,15 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ContactRestricted, ConversationUnavailable, InvalidPeer
+from app.core.exceptions import (
+    ContactRestricted,
+    ConversationReadOnly,
+    ConversationUnavailable,
+    InvalidPeer,
+)
 from app.repositories.conversation_repository import (
     conversation_rows,
+    database_time,
     find_conversation_peer,
     find_direct,
     find_member,
@@ -42,7 +48,19 @@ async def conversation_peer(db: AsyncSession, conversation_id: UUID, user_id: UU
 
 
 def make_view(row, online: Callable[[UUID], bool]) -> ConversationView:
-    conversation, member, peer_member, peer, last_message, unread, blocked = row
+    (
+        conversation,
+        member,
+        peer_member,
+        peer,
+        last_message,
+        unread,
+        blocked,
+        now,
+        muted,
+    ) = row
+    state = conversation.effective_state(now)
+    visible = state != "expired"
     return ConversationView(
         id=conversation.id,
         created_at=conversation.created_at,
@@ -51,23 +69,41 @@ def make_view(row, online: Callable[[UUID], bool]) -> ConversationView:
             username=peer.username,
             display_name=peer.display_name,
             avatar_url=peer.avatar_url,
-            online=not blocked
+            online=visible
+            and not blocked
             and peer.can_access
             and peer.share_online
             and online(peer.id),
             last_seen_at=peer.last_seen_at
-            if not blocked and peer.share_last_seen
+            if visible and not blocked and peer.share_last_seen
             else None,
         ),
-        can_message=not blocked,
-        last_message=MessageView.model_validate(last_message) if last_message else None,
-        unread_count=unread,
+        can_message=not blocked and state == "active",
+        state=state,
+        retention_mode=conversation.retention_mode,
+        expires_at=conversation.expires_at,
+        closed_at=conversation.closed_at
+        or (conversation.expires_at if state != "active" else None),
+        server_time=now,
+        archived=member.archived_at is not None,
+        hidden_through=str(member.hidden_through)
+        if visible and member.hidden_through
+        else None,
+        requests_muted=muted,
+        last_message=MessageView.model_validate(last_message)
+        if visible and last_message
+        else None,
+        unread_count=unread if visible else 0,
         last_read_message_id=str(member.last_read_message_id)
-        if member.last_read_message_id
+        if visible
+        and member.last_read_message_id
+        and member.last_read_message_id > (member.hidden_through or 0)
         else None,
         peer_last_read_message_id=(
             str(peer_member.last_read_message_id)
-            if peer_member.last_read_message_id
+            if visible
+            and peer_member.last_read_message_id
+            and peer_member.last_read_message_id > (member.hidden_through or 0)
             else None
         ),
     )
@@ -80,8 +116,11 @@ async def list_conversations(
     *,
     after: UUID | None,
     limit: int,
+    archived: bool = False,
 ) -> ConversationPage:
-    rows = await conversation_rows(db, user_id, after=after, limit=limit + 1)
+    rows = await conversation_rows(
+        db, user_id, after=after, limit=limit + 1, archived=archived
+    )
     items = [make_view(row, online) for row in rows[:limit]]
     return ConversationPage(
         items=items, next_cursor=items[-1].id if len(rows) > limit else None
@@ -126,4 +165,7 @@ async def require_contact(
     await lock_pair(db, peer, user_id)
     if await is_blocked(db, peer, user_id):
         raise ContactRestricted
+    row = await lock_conversation(db, conversation_id)
+    if row is None or row.effective_state(await database_time(db)) != "active":
+        raise ConversationReadOnly
     return peer

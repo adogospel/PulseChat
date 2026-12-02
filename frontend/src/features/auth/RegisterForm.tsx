@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { ArrowRight, LoaderCircle } from "lucide-react"
 import { useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -32,6 +32,7 @@ function PasswordStrength({ password }: { password: string }) {
 
 export function RegisterForm() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [error, setError] = useState<string>()
   const { register, control, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
     mode: "onTouched",
@@ -45,7 +46,7 @@ export function RegisterForm() {
     try {
       await registerAccount({ display_name, username, email, password })
       toast.success("Account created. You can now sign in.")
-      void navigate("/login", { replace: true })
+      void navigate("/login", { replace: true, state: location.state })
     } catch (failure) {
       setError(authErrorMessage(failure))
     }

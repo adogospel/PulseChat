@@ -2,20 +2,31 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Block, ConversationRequest, Message, Report, User
+from app.models import (
+    Block,
+    Conversation,
+    ConversationRequest,
+    Message,
+    Report,
+    RequestMute,
+    User,
+)
 from app.repositories.conversation_repository import (
     create_direct,
+    database_time,
     find_direct,
     find_member,
     find_peers,
+    lock_conversation,
 )
 from app.repositories.safety_repository import is_blocked, lock_pair, pair_filter
 from app.repositories.user_repository import find_user
 from app.schemas.conversation import DirectoryUser
+from app.schemas.lifecycle import Terms
 from app.schemas.message import bigint_cursor
 from app.schemas.safety import (
     Privacy,
@@ -25,6 +36,7 @@ from app.schemas.safety import (
     RequestView,
 )
 from app.services.abuse import budget, contacts, reports
+from app.services.conversation_lifecycle import deadline_for
 from app.services.conversation_service import get_conversation
 from app.services.turnstile import verify_challenge
 from app.websockets.events import event
@@ -51,7 +63,9 @@ async def set_privacy(db: AsyncSession, user: User, data: Privacy) -> Privacy:
     return data
 
 
-def request_view(row: ConversationRequest, peer: User, viewer: UUID) -> RequestView:
+def request_view(
+    row: ConversationRequest, peer: User, viewer: UUID, *, redact: bool = False
+) -> RequestView:
     state = row.state
     if state == "pending" and row.expires_at <= datetime.now(UTC):
         state = "expired"
@@ -60,17 +74,20 @@ def request_view(row: ConversationRequest, peer: User, viewer: UUID) -> RequestV
         peer=DirectoryUser.model_validate(peer),
         incoming=row.recipient_id == viewer,
         seen=row.seen_at is not None,
-        introduction=row.introduction,
+        introduction="" if redact else row.introduction,
         state=state,
         conversation_id=row.conversation_id,
         created_at=row.created_at,
         expires_at=row.expires_at,
+        terms=Terms.model_validate(row.retention_terms)
+        if row.retention_terms
+        else None,
     )
 
 
 async def requests_for(db: AsyncSession, viewer: UUID) -> list[RequestView]:
     statement = (
-        select(ConversationRequest, User)
+        select(ConversationRequest, User, Conversation, func.clock_timestamp())
         .join(
             User,
             or_(
@@ -80,6 +97,7 @@ async def requests_for(db: AsyncSession, viewer: UUID) -> list[RequestView]:
                 & (User.id == ConversationRequest.sender_id),
             ),
         )
+        .outerjoin(Conversation, Conversation.id == ConversationRequest.conversation_id)
         .order_by(
             (ConversationRequest.state == "pending").desc(),
             ConversationRequest.created_at.desc(),
@@ -87,7 +105,13 @@ async def requests_for(db: AsyncSession, viewer: UUID) -> list[RequestView]:
         .limit(100)
     )
     return [
-        request_view(row, peer, viewer) for row, peer in await db.execute(statement)
+        request_view(
+            row,
+            peer,
+            viewer,
+            redact=bool(chat and chat.effective_state(now) == "expired"),
+        )
+        for row, peer, chat, now in await db.execute(statement)
     ]
 
 
@@ -126,10 +150,20 @@ async def create_request(
         or not peer.can_access
         or peer.visibility == "invisible"
         or not peer.allow_requests
+        or await db.get(RequestMute, (recipient, sender))
         or await is_blocked(db, sender, recipient)
     ):
         raise HTTPException(404, "Recipient unavailable")
-    now = datetime.now(UTC)
+    now = await database_time(db)
+    request_deadline = now + timedelta(days=7)
+    if data.terms:
+        deadline_for(data.terms, now)
+        if data.terms.until:
+            request_deadline = min(
+                request_deadline, data.terms.until - timedelta(minutes=5)
+            )
+            if request_deadline <= now:
+                raise HTTPException(422, "Choose a later deadline for this request")
     if await find_direct(db, sender, recipient):
         raise HTTPException(409, "Conversation already exists")
     pair = pair_filter(
@@ -154,6 +188,7 @@ async def create_request(
             or_(
                 ConversationRequest.state == "pending",
                 (ConversationRequest.sender_id == sender)
+                & (ConversationRequest.state != "accepted")
                 & (ConversationRequest.created_at > now - timedelta(days=1)),
             ),
         )
@@ -165,7 +200,8 @@ async def create_request(
         sender_id=sender,
         recipient_id=recipient,
         introduction=data.introduction,
-        expires_at=now + timedelta(days=7),
+        expires_at=request_deadline,
+        retention_terms=data.terms.model_dump(mode="json") if data.terms else None,
     )
     db.add(row)
     await db.flush()
@@ -199,9 +235,31 @@ async def decide_request(
         action
     ]
     if action == "accept":
-        if not peer.can_access:
+        now = await database_time(db)
+        caller = await find_user(db, viewer)
+        if (
+            not peer.can_access
+            or not caller
+            or not caller.can_access
+            or not caller.allow_requests
+            or await db.get(RequestMute, (recipient, sender))
+        ):
             raise HTTPException(404, "Recipient unavailable")
-        row.conversation_id, _ = await create_direct(db, sender, recipient)
+        if any(
+            account.contact_restricted_until and account.contact_restricted_until > now
+            for account in (caller, peer)
+        ):
+            raise HTTPException(403, "New contacts are temporarily restricted")
+        terms = (
+            Terms.model_validate(row.retention_terms)
+            if row.retention_terms
+            else Terms()
+        )
+        row.conversation_id, created = await create_direct(
+            db, sender, recipient, mode=terms.mode, deadline=deadline_for(terms, now)
+        )
+        if not created:
+            raise HTTPException(409, "A conversation is already active")
         views = [
             (
                 member,
@@ -272,13 +330,25 @@ async def submit_report(db: AsyncSession, viewer: UUID, data: ReportInput) -> No
     try:
         if data.target_type == "message":
             item = await db.get(Message, int(bigint_cursor(data.target_ref)))
-            if not item or not await find_member(db, item.conversation_id, viewer):
+            if not item or not (
+                member := await find_member(db, item.conversation_id, viewer)
+            ):
+                raise ValueError
+            conversation = await lock_conversation(db, item.conversation_id)
+            await db.refresh(member)
+            if conversation.effective_state(
+                await database_time(db)
+            ) == "expired" or item.id <= (member.hidden_through or 0):
                 raise ValueError
             subject, ref, evidence = item.sender_id, str(item.id), item.content
         elif data.target_type == "request":
             row = await db.get(ConversationRequest, UUID(data.target_ref))
             if not row or row.recipient_id != viewer:
                 raise ValueError
+            if row.conversation_id:
+                chat = await lock_conversation(db, row.conversation_id)
+                if chat and chat.effective_state(await database_time(db)) == "expired":
+                    raise ValueError
             subject, ref, evidence = row.sender_id, str(row.id), row.introduction
         else:
             subject = UUID(data.target_ref)
@@ -286,7 +356,7 @@ async def submit_report(db: AsyncSession, viewer: UUID, data: ReportInput) -> No
             if not user:
                 raise ValueError
             if user.visibility == "invisible" and not await find_direct(
-                db, viewer, subject
+                db, viewer, subject, active_only=False
             ):
                 related = await db.scalar(
                     select(ConversationRequest.id)
@@ -313,6 +383,7 @@ async def submit_report(db: AsyncSession, viewer: UUID, data: ReportInput) -> No
             category=data.category,
             description=data.description,
             evidence=evidence,
+            evidence_expires_at=await database_time(db) + timedelta(days=90),
         )
         .on_conflict_do_nothing(constraint="uq_reports_per_target")
         .returning(Report.id)

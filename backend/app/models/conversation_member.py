@@ -33,6 +33,8 @@ class ConversationMember(Base):
     )
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
     last_read_message_id: Mapped[int | None] = mapped_column(BigInteger)
+    hidden_through: Mapped[int | None] = mapped_column(BigInteger)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

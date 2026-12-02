@@ -86,3 +86,26 @@ The `/admin` API has its own cookie. A chat access token carries no staff permis
 | GET `/data/notices` | The caller’s most recent sanctions, without staff identifiers |
 
 Suspension, ban and completed erasure invalidate ordinary sessions. Old refresh tokens and tickets remain invalid after a sanction is revoked. Suspended users can use the public support contact.
+
+## PulseLink and PulseTemp
+
+Existing conversations and requests default to permanent. Contact requests can include `terms`. The recipient sees those terms before accepting. An approved relative duration starts at activation. A custom `until` is an ISO-8601 timestamp with an offset and must be five minutes to 30 days ahead at approval. Relative choices are `900`, `3600`, `86400`, `604800` or `2592000` seconds.
+
+`terms.mode` is `permanent`, `closing` (close and keep history), or `ephemeral` (expire and purge content). Timed modes require exactly one of `seconds` and `until`. Permanent terms omit both. Offers and invitations with a custom date expire before the last valid approval time.
+
+| Endpoint | Result |
+| --- | --- |
+| GET `/conversations?archived=true` | Paginated private archive. The default list excludes archived conversations. |
+| POST `/conversations/{id}/close` | Closes sending for both participants. The current retention deadline still applies. |
+| POST `/conversations/{id}/archive` | `{"enabled":true}` archives only for the caller. Use false to unarchive. |
+| POST `/conversations/{id}/clear-history` | Hides messages sent so far on all of the caller’s devices. Later messages can appear. |
+| POST `/conversations/{id}/request-mute` | `{"enabled":true}` declines future requests from this peer and cancels their pending requests. Use false to reallow a new request. |
+| GET or POST `/conversations/{id}/retention-offer` | Reads the outstanding offer or creates one with `terms` and `reopen`. Offers last up to two days and can expire sooner. |
+| POST `/conversations/{id}/retention-offer/{offer_id}` | Recipient `accept` or `reject`. Proposer `cancel`. Body uses the `action` field. |
+| GET or POST `/pulse-links` | Lists active invitation metadata or creates an invitation using `terms` and, when required, a `challenge`. The opaque token is returned once. |
+| POST `/pulse-links/preview` or `/pulse-links/accept` | Body `{"token":"…"}`. Preview shows the owner and terms after sign-in. Acceptance atomically consumes the invitation and opens a chat. |
+| POST `/pulse-links/{id}/revoke` | Revokes the caller’s invitation. |
+
+Consent and membership actions require bearer authentication. Mutations and token previews require the configured Origin. Invalid, expired, used, revoked or ineligible invitations return 404. Invitations expire within 24 hours and are single-use. Share links privately as `/invite#TOKEN`. The fragment stays out of HTTP URLs. Creation shares the contact request abuse budget and Turnstile action.
+
+Conversation summaries include `state`, `retention_mode`, `expires_at`, `closed_at`, `server_time`, `archived`, `hidden_through` and `requests_muted`. An expired PulseTemp conversation retains a membership-scoped tombstone and returns an empty message page. A closed retained conversation remains readable to its members. Creating after expiration requires new consent. Reopening requires the other participant’s consent and cannot resurrect an expired conversation or compete with another active chat.

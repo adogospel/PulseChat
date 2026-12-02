@@ -7,7 +7,9 @@ import { useChallenge } from "@/hooks/useChallenge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
+import { RetentionPicker } from "@/features/conversations/RetentionPicker"
 import { changeBlock, requestContact, safetyError, sendReport, type ReportCategory, type ReportTarget } from "@/services/safety.service"
+import { permanent, validTerms, type Terms } from "@/types/lifecycle.types"
 
 export type SafetyAction = { kind: "request" | "block"; id: string; label: string }
   | { kind: "report"; target: ReportTarget }
@@ -19,6 +21,7 @@ const categories: [ReportCategory, string][] = [
 
 export function SafetyDialog({ action, onClose }: { action: SafetyAction; onClose: () => void }) {
   const [text, setText] = useState("")
+  const [terms, setTerms] = useState<Terms>(permanent)
   const [category, setCategory] = useState<ReportCategory>("spam")
   const [token, setToken] = useState<string>()
   const [revision, setRevision] = useState(0)
@@ -35,7 +38,7 @@ export function SafetyDialog({ action, onClose }: { action: SafetyAction; onClos
     setError("")
     try {
       if (action.kind === "report") await sendReport(action.target, category, text.trim(), token)
-      else if (action.kind === "request") await requestContact(action.id, text.trim(), token)
+      else if (action.kind === "request") await requestContact(action.id, text.trim(), token, terms)
       else await changeBlock(action.id, true)
       void query.invalidateQueries({ queryKey: ["safety"] })
       if (action.kind === "block") void query.invalidateQueries({ queryKey: ["realtime"] })
@@ -69,7 +72,7 @@ export function SafetyDialog({ action, onClose }: { action: SafetyAction; onClos
           <Textarea value={text} onChange={(event) => setText(event.target.value)}
             maxLength={action.kind === "request" ? 300 : 500} required={action.kind === "request"} />
         </label>}
-        {action.kind === "request" && <p className="text-sm text-zinc-400">You can chat after this request is accepted.</p>}
+        {action.kind === "request" && <RetentionPicker value={terms} onChange={setTerms} />}
         {action.kind !== "block" && (challenge.isError || (challenge.data?.required && !challenge.data.site_key))
           && <p role="alert" className="text-sm text-rose-300">Human verification is unavailable.</p>}
         {action.kind !== "block" && challenge.data?.required && challenge.data.site_key &&
@@ -77,7 +80,7 @@ export function SafetyDialog({ action, onClose }: { action: SafetyAction; onClos
         {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button type="submit" className="chat-primary" disabled={!ready || busy || (action.kind === "request" && !text.trim())}>
+          <Button type="submit" className="chat-primary" disabled={!ready || busy || (action.kind === "request" && (!text.trim() || !validTerms(terms)))}>
             {action.kind === "block" ? "Block contact" : action.kind === "request" ? "Send request" : "Send report"}
           </Button>
         </div>
