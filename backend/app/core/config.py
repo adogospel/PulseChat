@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "PulseChat"
-    APP_VERSION: str = "1.1.0"
+    APP_VERSION: str = "1.2.0"
     ENVIRONMENT: Literal["development", "test", "production"] = "development"
     DATABASE_URL: SecretStr | None = None
     POSTGRES_DB: str | None = None
@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     SOCKET_LIMIT: Annotated[int, Field(gt=0)] = 5
     STAFF_TOTP_KEY: SecretStr | None = None
     SUPPORT_EMAIL: EmailStr | None = None
+    VAPID_PRIVATE_KEY: SecretStr | None = None
+    VAPID_SUBJECT: str = ""
 
     @field_validator("SUPPORT_EMAIL", mode="before")
     @classmethod

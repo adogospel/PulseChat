@@ -38,6 +38,7 @@ from app.services.conversation_lifecycle import (
     require_agreement_allowed,
 )
 from app.services.conversation_service import get_conversation
+from app.services.product_analytics import record_activity
 from app.services.turnstile import verify_challenge
 from app.websockets.manager import manager
 
@@ -302,6 +303,7 @@ async def accept(db: AsyncSession, recipient: User, token: str):
         raise HTTPException(409, "There is already an active conversation")
     row.used_at = now
     result = await get_conversation(db, recipient.id, id, manager.is_online)
+    await record_activity(db, recipient.id, "accept")
     await db.commit()
     lifecycle_event(id, row.owner_id, recipient.id)
     return result

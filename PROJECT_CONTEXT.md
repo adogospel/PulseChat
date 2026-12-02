@@ -111,3 +111,9 @@ PulseLink provides a reusable contact link and single-use invitations. A contact
 PulseID renewal affects directory lookup only. Link revocation affects new uses. Requests, conversations and messages already created remain available under their existing access rules.
 
 PulseTemp adds consent-based timed closures, ephemeral conversation purge and member-level archives and history boundaries. See [database](docs/DATABASE.md), [API](docs/API.md) and [backup policy](docs/SECURITY.md#pulsetemp-retention-and-restores).
+
+## PulsePush and product adoption
+
+PulsePush binds each Web Push subscription to a session family. A PostgreSQL outbox receives message and request references in savepoints. A background worker checks current permissions and sends generic alerts using VAPID. The existing service worker validates notification destinations. The authenticated API checks membership when a conversation opens.
+
+The public landing explains the first-contact workflow in English and French. The staff console shows aggregate adoption, calendar-day retention and provider outcomes. Adoption activity is opt-in. See the [API and metric definitions](docs/API.md#pulsepush-and-adoption) and [VAPID setup](docs/DEPLOYMENT.md#configure-pulsepush).

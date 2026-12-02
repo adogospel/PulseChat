@@ -16,6 +16,8 @@ from app.db.session import AsyncSessionLocal, engine
 from app.middleware.error_handler import validation_error
 from app.services.contact_safety import expire_requests
 from app.services.conversation_lifecycle import sweep_one
+from app.services.pulse_push import run as run_push
+from app.services.push_transport import public_key
 from app.services.retention import prune, security_event
 from app.websockets.manager import manager
 from app.websockets.router import router as websocket_router
@@ -28,17 +30,16 @@ async def lifespan(_app: FastAPI):
     requests = asyncio.create_task(expire_contact_requests())
     retention = asyncio.create_task(prune_old_events())
     conversations = asyncio.create_task(expire_conversations())
+    tasks = [expiry, requests, retention, conversations]
+    if public_key():
+        tasks.append(asyncio.create_task(run_push()))
     try:
         yield
     finally:
         _app.state.running = False
-        expiry.cancel()
-        requests.cancel()
-        retention.cancel()
-        conversations.cancel()
-        await asyncio.gather(
-            expiry, requests, retention, conversations, return_exceptions=True
-        )
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         await engine.dispose()
 
 

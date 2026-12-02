@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
+import { AdoptionPanel } from "@/features/staff/AdoptionPanel"
 import { AuditPanel, DataPanel, ModerationPanel, ReportsPanel, UsersPanel } from "@/features/staff/StaffPanels"
 import { staffRequest, type Staff } from "@/services/staff.service"
 
@@ -13,6 +14,7 @@ const sections = [
   { id: "reports", label: "Reports", icon: Flag },
   { id: "moderation", label: "Moderation", icon: Shield },
   { id: "system", label: "System", icon: Activity },
+  { id: "adoption", label: "Adoption", icon: Gauge, admin: true },
   { id: "security", label: "Security", icon: Shield, admin: true },
   { id: "audit", label: "Audit logs", icon: ClipboardList, admin: true },
   { id: "data", label: "Data requests", icon: ClipboardList, admin: true },
@@ -49,6 +51,7 @@ export function StaffDashboard({ user, onExit }: { user: Staff; onExit: () => Pr
     <section aria-labelledby="staff-title" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 lg:py-10">
       <h1 id="staff-title" className="mb-5 text-3xl font-semibold tracking-tight">{section.label}</h1>
       {(section.id === "overview" || section.id === "system") && <Stats key={section.id} system={section.id === "system"} />}
+      {section.id === "adoption" && <AdoptionPanel />}
       {section.id === "users" && <UsersPanel canBan={administrator} />}
       {section.id === "reports" && <ReportsPanel />}
       {section.id === "moderation" && <ModerationPanel canBan={administrator} />}

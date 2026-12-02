@@ -39,6 +39,7 @@ from app.schemas.safety import (
 from app.services.abuse import budget, contacts, reports
 from app.services.conversation_lifecycle import deadline_for, require_agreement_allowed
 from app.services.conversation_service import get_conversation
+from app.services.pulse_push import enqueue
 from app.services.turnstile import verify_challenge
 from app.websockets.events import event
 from app.websockets.manager import manager
@@ -225,6 +226,15 @@ async def create_request(
     db.add(row)
     await db.flush()
     result = request_view(row, peer, sender)
+    await enqueue(
+        db,
+        recipient,
+        "request",
+        f"request:{row.id}",
+        actor_id=sender,
+        request_id=row.id,
+        deadline=row.expires_at,
+    )
     await db.commit()
     notify_requests(sender, recipient)
     return result
@@ -289,6 +299,16 @@ async def decide_request(
             for member in (sender, recipient)
         ]
     result = request_view(row, peer, viewer)
+    if action == "accept":
+        await enqueue(
+            db,
+            sender,
+            "accepted",
+            f"accepted:{row.id}",
+            actor_id=recipient,
+            conversation_id=row.conversation_id,
+            request_id=row.id,
+        )
     await db.commit()
     notify_requests(sender, recipient)
     for member, view in views:

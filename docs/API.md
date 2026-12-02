@@ -114,3 +114,24 @@ Consent actions require bearer authentication. Mutations and previews require th
 Share a reusable link as `/p#CODE` and an invitation privately as `/invite#TOKEN`. The SPA also handles `/p/:code` and `/invite/:token` and immediately normalizes each to the fragment form. A private profile can send a link with a generic preview. Invisible profiles and suspended or contact-restricted accounts cannot activate links. Contact links also respect the owner's incoming request setting. Invitations respect the recipient's request settings, blocks and muted requests.
 
 Conversation summaries include `state`, `retention_mode`, `expires_at`, `closed_at`, `server_time`, `archived`, `hidden_through` and `requests_muted`. An expired PulseTemp conversation retains a membership-scoped tombstone and returns an empty message page. A closed retained conversation remains readable to its members. Creating after expiration requires new consent. Reopening requires the other participant’s consent and cannot resurrect an expired conversation or compete with another active chat.
+
+## PulsePush and adoption
+
+| Endpoint | Result |
+| --- | --- |
+| GET `/push` | Current session subscription state, nullable VAPID public key and account preferences. |
+| POST `/push/subscription` | Accepts `endpoint`, `keys` with `p256dh` and `auth`, and nullable timezone-aware `expires_at`. Returns 204. Repeated registration of the same endpoint in the same session is idempotent. |
+| POST `/push/unsubscribe` | Removes the current session's subscription and queued jobs. Returns 204 even when none exists. |
+| PATCH `/push/preferences` | Accepts booleans `messages`, `requests`, `expiry`, `security` and `analytics`. Analytics defaults to off. Switching it off deletes linked activity and resets the first-response marker. |
+| POST `/push/activity` | Records `{"kind":"active"}` or `{"kind":"share"}` for opted-in identities. Returns 204. |
+| GET `/admin/adoption` | Admin-only aggregate counts using the independent staff session. |
+
+Account endpoints use bearer authentication. Writes require the configured Origin. Registration is limited to eight device records per identity. An endpoint registered to another session returns 409. A missing VAPID configuration returns no public key and rejects registration. Settings never return subscription endpoints or keys.
+
+The last 30 UTC days include the current partial day, except for retention.
+
+- **Identities created** counts new identity rows. **Active participants** counts distinct opted-in identities with a visible authenticated workspace on at least one day.
+- **Shares, opens and invitation acceptances** each count at most once per identity per UTC day. Shares are successful clipboard or Web Share actions. Opens are valid previews by signed-in participants. Anonymous opens and QR exports are outside these measures. Acceptances come from invitation transactions.
+- **First responses** counts opted-in identities whose first recorded reciprocal exchange occurred in the interval. The server checks for a prior message from the peer in the same conversation.
+- **D1, D7 and D30 retention** is `returned / eligible`. Eligible identities were created in the last 35 UTC days, reached the corresponding completed day, and consented by that day. A return is an active day exactly 1, 7 or 30 calendar days after creation.
+- **Activation** reports registrations and current device and identity counts. **Provider acceptance rate** divides successful provider responses by delivery attempts. Retries count as separate attempts. Suppressed jobs are outside the denominator. Acceptance measures the provider response.

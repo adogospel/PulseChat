@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { navigation } from "@/constants/routes"
 import { cachedConversation, useConversationDirectory } from "@/features/conversations/conversations.queries"
 import { subscribeIncomingMessage } from "@/features/messages/notifications"
+import { useProductActivity } from "@/hooks/useProductActivity"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/stores/auth.store"
 import { notificationsEnabled } from "@/stores/ui.store"
@@ -18,6 +19,7 @@ import { notificationsEnabled } from "@/stores/ui.store"
 export function ChatLayout() {
   const user = useAuthStore((state) => state.user)
   const userId = user?.id
+  useProductActivity(userId)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const directory = useConversationDirectory(archiveOpen)
   const { pathname } = useLocation()

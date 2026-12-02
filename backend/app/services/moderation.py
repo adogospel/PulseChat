@@ -13,6 +13,9 @@ from app.models import (
     ConversationRequest,
     DataRequest,
     Message,
+    ProductActivity,
+    PushPreference,
+    PushSubscription,
     RefreshToken,
     Report,
     Sanction,
@@ -309,6 +312,15 @@ async def decide_data(db: AsyncSession, actor: User, id: UUID, resolution: str) 
             .values(state="cancelled")
         )
         await db.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id))
+        await db.execute(
+            delete(ProductActivity).where(ProductActivity.user_id == user.id)
+        )
+        await db.execute(
+            delete(PushPreference).where(PushPreference.user_id == user.id)
+        )
+        await db.execute(
+            delete(PushSubscription).where(PushSubscription.user_id == user.id)
+        )
     row.resolution = resolution
     row.resolved_at = now
     row.description = None

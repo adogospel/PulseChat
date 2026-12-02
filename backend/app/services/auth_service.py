@@ -35,6 +35,7 @@ from app.schemas.auth import (
     RegisterInput,
 )
 from app.schemas.user import PublicUser
+from app.services.pulse_push import enqueue
 from app.websockets.manager import manager
 
 GUEST_COOKIE_DAYS = 365
@@ -79,6 +80,7 @@ async def login(
     if user is None or not user.can_access:
         raise InvalidCredentials
     session = issue_session(db, user, device)
+    await enqueue(db, user.id, "security", f"login:{uuid4()}")
     await db.commit()
     return session
 
@@ -253,6 +255,7 @@ async def generate_recovery_key(
     ):
         raise InvalidSession
     key = rotate_recovery_hash(user)
+    await enqueue(db, user.id, "security", f"recovery-key:{uuid4()}")
     await db.commit()
     return key
 

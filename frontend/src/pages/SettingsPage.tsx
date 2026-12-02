@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { DataRequests } from "@/features/profile/DataRequests"
 import { IdentitySettings } from "@/features/profile/IdentitySettings"
+import { PushSettingsPanel } from "@/features/profile/PushSettingsPanel"
 import { PrivacyPanel } from "@/features/safety/PrivacyPanel"
 import { logout } from "@/services/auth.service"
 import { updateProfile } from "@/services/user.service"
@@ -114,6 +115,7 @@ function ProfileForm({ user }: { user: PublicUser }) {
           onCheckedChange={(checked) => useUiStore.getState().setNotifications(user.id, checked)} />
       </section>
       <IdentitySettings user={user} />
+      <PushSettingsPanel />
       <PrivacyPanel />
       <DataRequests key={user.id} />
       <InstallPrompt />

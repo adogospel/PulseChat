@@ -19,6 +19,7 @@ from app.schemas.administration import (
     StaffView,
 )
 from app.services import moderation, staff_auth
+from app.services.product_analytics import dashboard
 from app.websockets.manager import manager
 
 router = APIRouter(prefix="/admin", tags=["staff"])
@@ -147,6 +148,11 @@ async def system(_staff: Staff, db: Database):
         "websockets": manager.connection_count,
         **metrics.snapshot(),
     }
+
+
+@router.get("/adoption")
+async def adoption(_admin: Admin, db: Database):
+    return await dashboard(db)
 
 
 @router.get("/data")

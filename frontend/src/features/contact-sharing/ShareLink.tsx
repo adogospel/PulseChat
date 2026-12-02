@@ -3,6 +3,14 @@ import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { queryClient } from "@/app/query-client"
+import { pushSettingsKey, recordProductActivity, type PushSettings } from "@/services/push.service"
+
+function recordShare() {
+  if (queryClient.getQueryData<PushSettings>(pushSettingsKey)?.preferences.analytics) {
+    void recordProductActivity("share").catch(() => {})
+  }
+}
 
 export function ShareLink({ url, title }: { url: string; title: string }) {
   const [showQr, setShowQr] = useState(false)
@@ -12,6 +20,7 @@ export function ShareLink({ url, title }: { url: string; title: string }) {
     try {
       await navigator.clipboard.writeText(url)
       setFeedback("Link copied.")
+      recordShare()
     } catch {
       setFeedback("Select the link to copy it manually.")
     }
@@ -21,6 +30,7 @@ export function ShareLink({ url, title }: { url: string; title: string }) {
     if (navigator.share && (!navigator.canShare || navigator.canShare({ title, url }))) {
       try {
         await navigator.share({ title, url })
+        recordShare()
         return
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return

@@ -21,6 +21,8 @@ from app.schemas.message import (
 )
 from app.services.abuse import guard_message
 from app.services.conversation_service import require_contact, require_membership
+from app.services.product_analytics import record_reply
+from app.services.pulse_push import enqueue
 
 
 async def send_message(
@@ -60,6 +62,23 @@ async def send_message(
         raise IdempotencyConflict
     if not created and message.id <= (member.hidden_through or 0):
         raise IdempotencyConflict
+    if created:
+        peer = (
+            conversation.user_high_id
+            if conversation.user_low_id == user_id
+            else conversation.user_low_id
+        )
+        await enqueue(
+            db,
+            peer,
+            "message",
+            f"message:{message.id}",
+            actor_id=user_id,
+            conversation_id=conversation.id,
+            message_id=message.id,
+            deadline=conversation.expires_at,
+        )
+        await record_reply(db, user_id, peer, conversation.id)
     return message_view(message, reply), created
 
 

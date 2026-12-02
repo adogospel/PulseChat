@@ -69,10 +69,16 @@ Find people in Contacts by username or exact PulseID. Copy, share or renew your 
 
 Use the production Compose overlay with a real domain, externally provisioned certificate and protected database backups. See [Deployment](docs/DEPLOYMENT.md) for TLS, migrations, backup and restore and [Progress](PROGRESS.md) for validation results.
 
-The MVP does not provide end-to-end encryption, background Push, calls, group conversations or attachments. One worker owns presence, typing and pending tickets. PostgreSQL retains messages and read cursors across restarts.
+One worker owns presence, typing and pending tickets. PostgreSQL retains messages and read cursors across restarts.
 
 ## PulseChat 1.1 staff and safety
 
 The `/admin` route uses a separate staff sign-in with a password and an authenticator code. Create the first staff identity using an existing password account and the interactive backend CLI. See [staff setup and deployment](docs/DEPLOYMENT.md#staff-enrollment-and-beta-configuration).
 
 The beta includes consent-based contact requests, private reporting, reversible moderation sanctions and a personal data request workflow. The public policy drafts are at `/privacy`, `/terms`, `/community` and `/support`. Messaging uses TLS in production and stored message history. See [security and residual risks](docs/SECURITY.md) and [local testing](docs/TESTING.md).
+
+## PulseChat 1.2 first contact
+
+Start with a username or open someone’s PulseLink. From **Contacts** or **Profile**, share a reusable contact link, create a single-use invitation or export a PulseQR image. The recipient reviews the request or invitation before opening a chat. PulseTemp supports a shared deadline when the conversation is temporary.
+
+In **Profile → PulsePush**, enable notifications for the current browser and choose which categories you want. Install PulseChat from your browser when supported. On iPhone or iPad, use Safari’s **Add to Home Screen**, then launch PulseChat from its icon and enable notifications there. Delivery depends on the browser, device settings and connectivity. [Configure PulsePush](docs/DEPLOYMENT.md#configure-pulsepush) · [Test matrix](docs/TESTING.md#pulsechat-12-block-3)

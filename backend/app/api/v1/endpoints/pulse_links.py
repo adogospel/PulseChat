@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.dependencies.auth import CurrentUser, OptionalUser, require_frontend_origin
 from app.dependencies.database import Database
@@ -20,6 +20,7 @@ from app.schemas.pulse_link import (
 )
 from app.schemas.safety import RequestView
 from app.services import pulse_links
+from app.services.product_analytics import record_activity
 
 router = APIRouter(prefix="/pulse-links", tags=["PulseLink"])
 origin = [Depends(require_frontend_origin)]
@@ -29,8 +30,14 @@ link_attempt = [*origin, Depends(pulse_link_limit)]
 @router.post(
     "/public-preview", dependencies=link_attempt, response_model=PublicLinkPreview
 )
-async def public_preview(data: PublicLinkToken, db: Database, user: OptionalUser):
-    return await pulse_links.public_preview(db, data.token, data.kind, user)
+async def public_preview(
+    data: PublicLinkToken, request: Request, db: Database, user: OptionalUser
+):
+    result = await pulse_links.public_preview(db, data.token, data.kind, user)
+    if user and result.status == "active" and request.headers.get("sec-gpc") != "1":
+        await record_activity(db, user.id, "open")
+        await db.commit()
+    return result
 
 
 @router.get("/contact", response_model=ContactLinkView | None)

@@ -22,9 +22,3 @@ export function SessionRoute({ authenticated }: { authenticated: boolean }) {
 export function ProtectedRoute() {
   return <SessionRoute authenticated />
 }
-
-export function HomeRedirect() {
-  const status = useAuthStore((state) => state.status)
-  if (status === "loading") return <LoadingScreen />
-  return <Navigate replace to={status === "authenticated" ? "/chat" : "/login"} />
-}

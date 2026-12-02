@@ -1,10 +1,10 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import RefreshToken, User
+from app.models import PushSubscription, RefreshToken, User
 
 
 def active_tokens(user_id: UUID):
@@ -53,11 +53,19 @@ async def revoke_user_sessions(
         query = query.where(RefreshToken.session_id != keep)
     if target is not None:
         query = query.where(RefreshToken.session_id == target)
-    return set(
+    sessions = set(
         await db.scalars(
             query.values(revoked_at=now).returning(RefreshToken.session_id)
         )
     )
+    if sessions:
+        await db.execute(
+            delete(PushSubscription).where(
+                PushSubscription.user_id == user_id,
+                PushSubscription.session_id.in_(sessions),
+            )
+        )
+    return sessions
 
 
 async def find_token_owner(db: AsyncSession, digest: str) -> UUID | None:
@@ -77,4 +85,7 @@ async def revoke_session(db: AsyncSession, session_id: UUID, now: datetime) -> N
         update(RefreshToken)
         .where(RefreshToken.session_id == session_id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=now)
+    )
+    await db.execute(
+        delete(PushSubscription).where(PushSubscription.session_id == session_id)
     )

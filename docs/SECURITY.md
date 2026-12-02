@@ -58,6 +58,14 @@ Share and encode the fragment forms `/p#CODE` and `/invite#TOKEN`. Browsers leav
 
 Keep invitation URLs and their QR images private. A recipient needs a valid session, explicit confirmation and permission to connect. The public preview exposes the display name and username only for a public profile. QR scanning decodes images and camera frames locally, validates the site's origin and link route, and waits for confirmation before navigating. Nginx grants camera access to the app's origin. The browser prompts when the user starts scanning.
 
+## PulsePush
+
+Subscription endpoints accept HTTPS URLs on a fixed provider allowlist and permitted path patterns. The sender revalidates the destination, disables redirects and environment proxies, and reads only the status and retry header. Keep diagnostic HTTP logging off for these requests and protect subscription credentials in database backups.
+
+Payloads carry a generic event type, a same-origin workspace path and an opaque notification tag. Message text, names, invitation codes and recovery keys remain out of Push. Route validation runs again in the service worker when opening a notification. The conversation API applies membership and expiry when a tab loads. A read cursor can suppress an alert when the recipient has read the message. A provider can already hold an accepted alert at the moment a session is revoked, so alerts remain generic and expire.
+
+Adoption participation defaults to off and works without advertising trackers or fingerprinting. Opt-out removes linked participation activity. The staff dashboard presents aggregate results only. Operational provider counters contain dates, outcomes and counts.
+
 ## PulseTemp retention and restores
 
 Both participants must accept any timed or deletion terms. Closing stops sending and leaves the agreed retention in place. Blocking removes the relationship’s ability to exchange messages. Archiving changes the caller’s inbox. Clearing the caller’s history hides messages and quoted previews on their devices, and the other participant retains their view.

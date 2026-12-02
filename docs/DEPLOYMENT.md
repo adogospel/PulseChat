@@ -31,6 +31,14 @@ Use a single production environment with three services. Only `web` gets a publi
 
 Keep PostgreSQL 17 on the private network with a volume mounted at `/var/lib/postgresql/data` and `PGDATA=/var/lib/postgresql/data/pgdata`. Reference PostgreSQL credentials from the backend service. The public edge terminates TLS and Nginx forwards both REST and `/ws` through the private network.
 
+## Configure PulsePush
+
+Run `python -m app.vapid` from `backend` in a private operator terminal. It prints one configuration line containing a freshly generated P-256 private key. Store the value in the backend secret manager as `VAPID_PRIVATE_KEY`. Set `VAPID_SUBJECT` to a monitored `mailto:` address or the app's HTTPS `/support` URL on its canonical origin. Keep the private key out of source control and shared logs. PulseChat derives the public key, so the frontend needs no VAPID environment variables.
+
+Apply Alembic through `0010_pulse_push` before starting the backend. Serve the frontend and API on the same HTTPS origin. Loopback is suitable for local tests. Allow backend HTTPS egress to `fcm.googleapis.com`, `updates.push.services.mozilla.com` and `web.push.apple.com`. Supported endpoints must match the application's provider rules. No additional paid provider account is required.
+
+Keep the same private key across restarts. Replacing it invalidates existing provider subscriptions. After rotation, users disable and enable notifications again on each device. You can omit both variables to keep Push off while still serving the application. Check registration, background receipt, notification click and logout on each supported production platform before rollout.
+
 ## Back up and restore PostgreSQL
 
 Run these commands against the intended Compose project, adding the production `-f` arguments when applicable. Create the host's protected `backups` directory first. Compose copies the binary archive directly across platforms.

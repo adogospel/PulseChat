@@ -3,12 +3,15 @@ import { createBrowserRouter } from "react-router-dom"
 import { LoginPage, RegisterPage } from "@/app/auth-pages"
 import { ChatLayout, ChatPage, ContactsPage, SettingsPage } from "@/app/workspace-pages"
 import { LoadingScreen } from "@/components/common/LoadingScreen"
-import { HomeRedirect, ProtectedRoute, SessionRoute } from "@/components/common/ProtectedRoute"
+import { ProtectedRoute, SessionRoute } from "@/components/common/ProtectedRoute"
 import { AuthLayout } from "@/layouts/AuthLayout"
 import { NotFoundPage } from "@/pages/NotFoundPage"
 
 export const router = createBrowserRouter([
-  { path: "/", element: <HomeRedirect /> },
+  {
+    path: "/", HydrateFallback: LoadingScreen,
+    lazy: async () => ({ Component: (await import("@/pages/LandingPage")).LandingPage }),
+  },
   ...["/invite/:code?", "/p/:code?"].map((path) => ({
     path,
     caseSensitive: true,

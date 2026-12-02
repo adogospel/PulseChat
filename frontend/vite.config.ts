@@ -29,13 +29,14 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ["/pulse-push-sw.js"],
         cacheId: "pulsechat",
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: false,
         globPatterns: ["index.html", "assets/**/*.{js,css,woff2,svg,png}", "icons/*.png", "favicon.svg"],
         navigateFallback: "/index.html",
-        navigateFallbackAllowlist: [/^\/(?:chat(?:\/[0-9a-f-]+)?|contacts|settings|login|register)?(?:\?.*)?$/i],
+        navigateFallbackAllowlist: [/^\/(?:chat(?:\/[0-9a-f-]+)?|contacts|settings|login|register|p|invite)?(?:\?.*)?$/i],
         navigateFallbackDenylist: [/^\/(?:admin|api|ws|dev|docs|redoc|openapi\.json)(?:[/?]|$)/i],
         runtimeCaching: [{
           urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/(?:api|ws)(?:\/|$)/i.test(url.pathname),

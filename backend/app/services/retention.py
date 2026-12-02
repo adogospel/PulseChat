@@ -5,6 +5,7 @@ from sqlalchemy import delete, or_, select, update
 from app.db.session import AsyncSessionLocal
 from app.middleware.rate_limit import AttemptLimit
 from app.models import AuditEvent, PulseLink, Report, RetentionOffer, StaffSession
+from app.services.pulse_push import prune as prune_push
 
 window = AttemptLimit(1)
 
@@ -18,6 +19,7 @@ async def security_event(action: str) -> None:
 async def prune() -> None:
     now = datetime.now(UTC)
     async with AsyncSessionLocal.begin() as database:
+        await prune_push(database)
         events = (
             select(AuditEvent.id)
             .where(
