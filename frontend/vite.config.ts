@@ -20,8 +20,8 @@ export default defineConfig({
         display: "standalone",
         start_url: "/chat",
         scope: "/",
-        theme_color: "#09090B",
-        background_color: "#09090B",
+        theme_color: "#F7F8F6",
+        background_color: "#F7F8F6",
         icons: [
           { src: "/icons/pulsechat-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icons/pulsechat-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

@@ -208,3 +208,16 @@ Run the local stack with `docker compose up --build --wait` and open http://loca
 - In Edge, the production service worker displayed a generic notification from a DevTools diagnostic event. The seven dedicated worker tests passed again and covered notification destination validation and workspace-window reuse.
 - Edge's live subscription returned `Registration failed - could not connect to push server` with permission granted. In a fresh Chrome profile, the service worker registered but did not reach the active state within the 15-second diagnostic window. Live receipt after closing the PWA and testing on physical Android and iOS devices remain open.
 - The next entry point is an end-to-end check with a reachable Web Push provider and stable VAPID configuration. Run the [Block 3 test matrix](docs/TESTING.md#pulsechat-12-block-3) before creating the `v1.2.0` tag.
+
+## PulseChat 1.2 — Interface and visual identity
+
+**Status: COMPLETE for local validation.**
+
+- Reworked the welcome, pseudonymous onboarding, conversations, contacts, profile, sharing, notification settings, legal and staff screens. The shared design uses a warm light canvas, petrol and copper accents, self-hosted Manrope and DM Sans, new PWA artwork, and light, dark and system appearances.
+- The conversation list has search and All, Unread and Archived filters. The timeline has grouped bubbles and unread markers. Secondary actions use menus and mobile dialogs. PulseQR exports a rounded, high-resolution PNG with four quiet modules and Q error correction.
+- No backend migration or API, WebSocket, membership or retention contract change was needed.
+- Vite production build, ESLint and Ruff passed. All 42 frontend tests and 64 backend tests passed. The backend suite ran against an isolated PostgreSQL database migrated through `0010_pulse_push`.
+- Edge Playwright exercised the production build at 320, 375, 390, 768, 1024 and 1440 CSS pixels. Two independent test guests created a request using an actual decoded PNG and exchanged messages over WebSockets. Coverage included identity recovery, a long URL, a short composer viewport, light, dark and system appearance, keyboard navigation to sign-in at 250 ms latency and 100 KiB/s download, secondary routes, retention of history after closing a chat, and an MFA-authenticated staff operator reviewing and resolving a real report. Axe reported zero violations in the audited screens under the WCAG 2.0 and 2.1 AA rulesets.
+- A 59-message conversation verified history pagination against PostgreSQL, position preservation when earlier messages load, and the return to the latest message. Edge reported no PWA installability errors in a fresh persistent browser profile with the service worker active.
+- The language preference applies to the bilingual welcome page. Existing workspace and staff copy remains in English. The sharing center uses the current active-invitation API. The recipient routes show expired, used and revoked states.
+- The next entry point is QA on physical Android and iOS devices, including native installation, sharing, camera scanning and closed-app push receipt. See the [design system](docs/DESIGN_SYSTEM.md) for tokens, responsive rules and the local screenshot location.

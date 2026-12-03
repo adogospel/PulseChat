@@ -77,20 +77,20 @@ export function ChatLayout() {
 
   return (
     <TooltipProvider delay={250}>
-      <div ref={shell} className="chat-shell flex min-w-0 flex-col bg-[#09090b]">
+      <div ref={shell} className="chat-shell flex min-w-0 flex-col bg-background">
         <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[64px_310px_minmax(0,1fr)] xl:grid-cols-[72px_340px_minmax(0,1fr)]">
-          <nav aria-label="Main navigation" className="hidden min-h-0 flex-col items-center gap-2 border-r border-white/[0.08] bg-[#0d0d10] px-2 pt-5 pb-4 lg:flex">
-            <Link to="/chat" aria-label="PulseChat home" className="mb-6 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-indigo-400">
+          <nav aria-label="Main navigation" className="hidden min-h-0 flex-col items-center gap-2 border-r border-border bg-sidebar px-2 pt-5 pb-4 lg:flex">
+            <Link to="/chat" aria-label="PulseChat home" className="mb-6 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring">
               <img src="/favicon.svg" alt="" width="39" height="39" />
             </Link>
             {navigation.map(({ to, label, icon: Icon }) => (
               <Tooltip key={to}>
                 <TooltipTrigger render={<NavLink to={to} aria-label={label} className={({ isActive }) => cn(
-                  "relative grid size-11 place-items-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-indigo-400",
-                  isActive ? "bg-indigo-500/[0.16] text-indigo-200" : "text-zinc-400 hover:bg-white/[0.06] hover:text-white",
+                  "relative grid size-11 place-items-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  isActive ? "bg-brand-soft text-brand" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )} />}>
                   <Icon aria-hidden="true" className="size-5" />
-                  {to === "/chat" && unread > 0 && <span aria-hidden="true" className="absolute top-2 right-2 size-2 rounded-full border border-[#111114] bg-indigo-400" />}
+                  {to === "/chat" && unread > 0 && <span aria-hidden="true" className="absolute top-2 right-2 size-2 rounded-full border border-card bg-primary" />}
                 </TooltipTrigger>
                 <TooltipContent side="right">{label}</TooltipContent>
               </Tooltip>
@@ -98,7 +98,7 @@ export function ChatLayout() {
             <div className="mt-auto">
               <Tooltip>
                 <TooltipTrigger render={<Link to="/settings" aria-label="Account settings"
-                  className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-indigo-400" />}>
+                  className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring" />}>
                   <UserAvatar name={user.display_name} identity={user.id} className="size-9" />
                 </TooltipTrigger>
                 <TooltipContent side="right">{user.display_name}</TooltipContent>

@@ -41,7 +41,7 @@ export default function EmojiPicker({ onSelect }: { onSelect: (emoji: string) =>
       {!query && <div aria-label="Emoji categories" className="flex gap-1 overflow-x-auto pb-1">
         {catalog.categories.map((group) => <button type="button" key={group.id}
           aria-pressed={group.id === category}
-          className="shrink-0 rounded-md px-2.5 py-2 text-xs hover:bg-white/10 aria-pressed:bg-indigo-500/25 aria-pressed:text-indigo-100"
+          className="shrink-0 rounded-md px-2.5 py-2 text-xs hover:bg-muted aria-pressed:bg-brand-soft aria-pressed:text-brand"
           onClick={() => { setCategory(group.id); resetScroll() }}>
           {labels[group.id] ?? group.id}
         </button>)}
@@ -52,7 +52,7 @@ export default function EmojiPicker({ onSelect }: { onSelect: (emoji: string) =>
           {emojis.map((emoji) => {
             const skin = emoji.skins[tone] ?? emoji.skins[0]
             return <button key={emoji.id} type="button" aria-label={emoji.name} title={emoji.name}
-              className="grid aspect-square min-w-0 place-items-center rounded-md text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-indigo-400"
+              className="grid aspect-square min-w-0 place-items-center rounded-md text-xl hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
               onClick={() => onSelect(skin.native)}>{skin.native}</button>
           })}
         </div>

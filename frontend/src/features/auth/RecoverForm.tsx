@@ -32,7 +32,7 @@ export function RecoverForm({ onBack }: { onBack: () => void }) {
       <AuthField id="pulse-recovery" label="PulseRecovery key" type="password" required
         value={key} onChange={(event) => setKey(event.target.value)} autoComplete="off"
         autoCapitalize="none" spellCheck={false} maxLength={60} error={error} />
-      <p className="text-sm text-zinc-400">Recovery signs out your other devices and replaces this key.</p>
+      <p className="text-sm text-muted-foreground">Recovery signs out your other devices and replaces this key.</p>
       <Button type="submit" className="chat-primary" disabled={busy || !key.trim()}>{busy ? "Recovering…" : "Recover identity"}</Button>
       <Button type="button" variant="ghost" disabled={busy} onClick={onBack}>Back</Button>
     </form>

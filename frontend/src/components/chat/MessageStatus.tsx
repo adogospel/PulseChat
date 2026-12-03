@@ -3,10 +3,10 @@ import { Check, CheckCheck, CircleAlert, Clock3 } from "lucide-react"
 import type { DeliveryStatus } from "@/types/message.types"
 
 const statusPresentation = {
-  pending: { icon: Clock3, label: "Pending", color: "text-indigo-200/80" },
-  sent: { icon: Check, label: "Sent", color: "text-indigo-200" },
-  read: { icon: CheckCheck, label: "Read", color: "text-emerald-300" },
-  failed: { icon: CircleAlert, label: "Failed", color: "text-rose-300" },
+  pending: { icon: Clock3, label: "Pending", color: "text-brand" },
+  sent: { icon: Check, label: "Sent", color: "text-brand" },
+  read: { icon: CheckCheck, label: "Read", color: "text-success" },
+  failed: { icon: CircleAlert, label: "Failed", color: "text-destructive" },
 }
 
 export function MessageStatus({ status }: { status: DeliveryStatus }) {

@@ -49,7 +49,7 @@ export function ShareLink({ url, title }: { url: string; title: string }) {
       </Button>
     </div>
     {showQr && <LinkQr url={url} title={title} />}
-    {feedback && <p role="status" className="text-sm text-indigo-200">{feedback}</p>}
+    {feedback && <p role="status" className="text-sm text-brand">{feedback}</p>}
   </div>
 }
 
@@ -58,7 +58,7 @@ function LinkQr({ url, title }: { url: string; title: string }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
-    void import("qrcode").then(({ default: encoder }) => encoder.toDataURL(url, { width: 384, margin: 4 }))
+    void import("./render-qr").then(({ renderPulseQr }) => renderPulseQr(url, document.createElement("canvas")))
       .then((png) => { if (active) setQr(png) })
       .catch(() => { if (active) setFailed(true) })
     return () => { active = false }
@@ -66,9 +66,9 @@ function LinkQr({ url, title }: { url: string; title: string }) {
 
   if (failed) return <p role="alert">Could not generate the QR image. You can still share the link.</p>
   if (!qr) return <p role="status">Generating PulseQR…</p>
-  return <div className="grid justify-items-center gap-3 rounded-xl bg-black/25 p-4">
-    <img src={qr} width={192} height={192} alt={title + " QR code"} className="max-w-full rounded-lg" />
-    <a href={qr} download="pulsechat-qr.png" className="inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-sm text-indigo-200 underline">
+  return <div className="grid justify-items-center gap-3 rounded-2xl border border-bubble-line bg-brand-soft p-4">
+    <img src={qr} width={224} height={224} alt={title + " QR code"} className="h-auto max-w-full rounded-xl border border-border" />
+    <a href={qr} download="pulsechat-qr.png" className="chat-secondary">
       <Download size={16} aria-hidden="true" />Download PNG
     </a>
   </div>

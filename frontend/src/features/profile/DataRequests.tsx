@@ -38,10 +38,10 @@ export function DataRequests() {
     if (kind === "erasure" && !window.confirm("Request deletion of this identity and its sign-in credentials? Previously shared messages may remain.")) return
     submit.mutate()
   }
-  return <section className="grid gap-4 rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-6">
+  return <section className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
     <div>
       <h3 className="font-semibold">Personal data and appeals</h3>
-      <p className="mt-1 text-sm text-zinc-400">Request a copy of your data, identity erasure, or a moderation review.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Request a copy of your data, identity erasure, or a moderation review.</p>
     </div>
     <form onSubmit={save} className="grid items-start gap-3">
       <label className="grid gap-2 text-sm">Request type
@@ -52,12 +52,12 @@ export function DataRequests() {
       </label>
       <label className="grid gap-2 text-sm">Context (optional)<Textarea rows={2} maxLength={500} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
       <Button className="justify-self-start" type="submit" disabled={submit.isPending}>Submit request</Button>
-      {submit.isSuccess && <p role="status" className="text-sm text-emerald-300">Request received.</p>}
-      {submit.error && <p role="alert" className="text-sm text-rose-300">{safetyError(submit.error)}</p>}
+      {submit.isSuccess && <p role="status" className="text-sm text-success">Request received.</p>}
+      {submit.error && <p role="alert" className="text-sm text-destructive">{safetyError(submit.error)}</p>}
     </form>
-    {requests.isError && <p role="alert" className="text-sm text-rose-300">Could not load your requests.</p>}
+    {requests.isError && <p role="alert" className="text-sm text-destructive">Could not load your requests.</p>}
     {!!requests.data?.length && <ul className="grid gap-2">{requests.data.map((request) =>
-      <li key={request.id} className="rounded-md bg-white/5 p-2 text-sm capitalize">
+      <li key={request.id} className="rounded-md bg-muted p-2 text-sm capitalize">
         {request.kind} · {request.resolution ?? "Pending"} · {new Date(request.created_at).toLocaleDateString()}
       </li>)}</ul>}
     {(offset > 0 || requests.data?.length === 30) && <div className="flex gap-2">
@@ -66,12 +66,12 @@ export function DataRequests() {
     </div>}
     {!!notices.data?.length && <div className="grid gap-2">
       <h4 className="font-medium">Moderation notices</h4>
-      <ul className="grid gap-2">{notices.data.map((notice) => <li key={notice.id} className="rounded-md bg-white/5 p-2 text-sm">
+      <ul className="grid gap-2">{notices.data.map((notice) => <li key={notice.id} className="rounded-md bg-muted p-2 text-sm">
         <p className="capitalize">{notice.kind} · {new Date(notice.created_at).toLocaleDateString()}{notice.revoked_at && " · Revoked"}</p>
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-zinc-300">{notice.reason}</p>
+        <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-muted-foreground">{notice.reason}</p>
       </li>)}</ul>
     </div>}
-    <nav aria-label="Policies" className="flex flex-wrap gap-3 text-sm text-indigo-300">
+    <nav aria-label="Policies" className="flex flex-wrap gap-3 text-sm text-brand">
       <Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/community">Community guidelines</Link><Link to="/support">Contact</Link>
     </nav>
   </section>

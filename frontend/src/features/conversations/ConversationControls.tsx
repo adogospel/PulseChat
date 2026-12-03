@@ -53,7 +53,7 @@ export function ConversationControls({ conversation, userId, onClose }: {
     <DialogContent className="max-h-[90dvh] overflow-y-auto">
       <DialogTitle>Conversation settings</DialogTitle>
       <div className="grid gap-3">
-        <p className="text-sm text-zinc-300">{retentionLabel({ mode: conversation.retention_mode ?? "permanent", until: conversation.expires_at })}</p>
+        <p className="text-sm text-muted-foreground">{retentionLabel({ mode: conversation.retention_mode ?? "permanent", until: conversation.expires_at })}</p>
         <div className="flex flex-wrap gap-2">
           {state === "active" && <Button size="sm" variant="outline" onClick={() => setConfirm("close")}>Close for both</Button>}
           <Button size="sm" variant="outline" disabled={busy} onClick={() => void apply("archive", { enabled: !conversation.archived })}>
@@ -64,7 +64,7 @@ export function ConversationControls({ conversation, userId, onClose }: {
             {conversation.requests_muted ? "Allow new requests" : "Decline new requests from this contact"}
           </Button>
         </div>
-        {confirm && <section className="grid gap-2 rounded-md border border-amber-600/30 p-3">
+        {confirm && <section className="grid gap-2 rounded-md border border-warning/30 p-3">
           <p className="text-sm">{confirm === "close"
             ? "Close this chat for both participants? Sending stops. Its retention deadline still applies."
             : "Hide all messages sent so far on your own devices? The other participant keeps their view. Messages you receive later can still appear."}</p>
@@ -74,13 +74,13 @@ export function ConversationControls({ conversation, userId, onClose }: {
           </div>
         </section>}
         {offerQuery.isPending && <p role="status" className="text-sm">Checking proposals…</p>}
-        {offerQuery.isError && <p role="alert" className="text-sm text-rose-300">Could not load retention proposals.</p>}
-        {offer ? <section className="grid gap-2 rounded-lg border border-white/10 p-3">
+        {offerQuery.isError && <p role="alert" className="text-sm text-destructive">Could not load retention proposals.</p>}
+        {offer ? <section className="grid gap-2 rounded-lg border border-border p-3">
           <h3 className="font-medium">{offer.reopen ? "Reopening proposal" : "Retention proposal"}</h3>
           <p className="text-sm">{retentionLabel(offer.terms)}</p>
           <div className="flex gap-2">
             {offer.proposer_id === userId ? <>
-              <span className="self-center text-sm text-zinc-300">Waiting for the other participant</span>
+              <span className="self-center text-sm text-muted-foreground">Waiting for the other participant</span>
               <Button size="sm" disabled={busy} onClick={() => void apply(`retention-offer/${offer.id}`, { action: "cancel" })}>Withdraw</Button>
             </> : <>
               <Button size="sm" disabled={busy} onClick={() => void apply(`retention-offer/${offer.id}`, { action: "accept" })}>Accept these terms</Button>
@@ -91,7 +91,7 @@ export function ConversationControls({ conversation, userId, onClose }: {
           <RetentionPicker value={terms} onChange={setTerms} />
           <Button type="submit" disabled={busy || !validTerms(terms)}>{state === "closed" ? "Propose reopening" : "Propose new terms"}</Button>
         </form>}
-        {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
     </DialogContent>
   </Dialog>

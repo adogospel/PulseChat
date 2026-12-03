@@ -28,7 +28,7 @@ export function Providers({ children }: { children: ReactNode }) {
       {status === "loading" && (!online || unavailable)
         ? <OfflineScreen online={online} onRetry={() => { setUnavailable(false); setAttempt((value) => value + 1) }} />
         : children}
-      <Toaster theme="dark" position="top-center" />
+      <Toaster position="top-center" />
     </QueryClientProvider>
   )
 }

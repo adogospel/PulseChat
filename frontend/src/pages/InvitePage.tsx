@@ -30,19 +30,19 @@ export function InvitePage() {
 
   return (
     <main className="mx-auto grid min-h-dvh max-w-lg content-center gap-5 px-4 py-10 sm:px-6">
-      <section className="grid gap-4 rounded-3xl border border-indigo-400/15 bg-[#141419] p-5 shadow-2xl sm:p-8">
-        <span aria-hidden="true" className="grid size-11 place-items-center rounded-2xl bg-indigo-500/15 text-indigo-200"><Link2 size={22} /></span>
+      <section className="grid gap-4 rounded-3xl border border-brand/30 bg-card p-5 shadow-2xl sm:p-8">
+        <span aria-hidden="true" className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><Link2 size={22} /></span>
         {isLinkCode(token) ? <LinkLanding key={location.key} kind={kind} token={token} entry={location.key} />
           : <Unavailable status="invalid" />}
       </section>
-      <Link className="justify-self-center text-sm text-indigo-300 underline" to="/">Back to PulseChat</Link>
+      <Link className="justify-self-center text-sm text-brand underline" to="/">Back to PulseChat</Link>
     </main>
   )
 }
 
 function Unavailable({ status }: { status: keyof typeof unavailable }) {
   const [title, details] = unavailable[status]
-  return <><h1 className="text-2xl font-semibold">{title}</h1><p className="text-sm text-zinc-300">{details}</p></>
+  return <><h1 className="text-2xl font-semibold">{title}</h1><p className="text-sm text-muted-foreground">{details}</p></>
 }
 
 function LinkLanding({ kind, token, entry }: { kind: LinkKind; token: string; entry: string }) {
@@ -62,20 +62,20 @@ function LinkLanding({ kind, token, entry }: { kind: LinkKind; token: string; en
   return (
     <>
       <h1 className="text-2xl font-semibold">{kind === "contact" ? "Connect on PulseChat" : "Your PulseChat invitation"}</h1>
-      {preview.isPending && <p role="status" className="text-sm text-zinc-300">Checking the link…</p>}
+      {preview.isPending && <p role="status" className="text-sm text-muted-foreground">Checking the link…</p>}
       {preview.isError && <>
         <p role="alert">{safetyError(preview.error)}</p>
         <Button variant="outline" onClick={() => void preview.refetch()}>Try again</Button>
       </>}
       {preview.data?.status === "active" && !preview.isError && <>
-        {sender && <p className="break-words text-sm text-zinc-300">{sender.display_name} (@{sender.username}) shared this link.</p>}
-        {terms && <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">{retentionLabel(terms)}</p>}
-        {terms?.mode === "ephemeral" && <p className="text-sm text-zinc-400">Screenshots, reported evidence and temporary backups may remain.</p>}
+        {sender && <p className="break-words text-sm text-muted-foreground">{sender.display_name} (@{sender.username}) shared this link.</p>}
+        {terms && <p className="rounded-xl border border-border bg-muted p-3 text-sm">{retentionLabel(terms)}</p>}
+        {terms?.mode === "ephemeral" && <p className="text-sm text-muted-foreground">Screenshots, reported evidence and temporary backups may remain.</p>}
         {status === "loading" && <p role="status">Checking your session…</p>}
         {status === "anonymous" && <div className="grid gap-3">
-          <p className="text-sm text-zinc-300">Choose a username to continue as a guest, or use your existing identity.</p>
-          <Link className="rounded-lg bg-indigo-400 px-4 py-2.5 text-center text-sm font-semibold text-zinc-950 hover:bg-indigo-300" to="/login" state={{ from }}>Continue with a username</Link>
-          <Link className="justify-self-center text-sm text-indigo-300 underline" to="/login" state={{ from, recover: true }}>Recover my identity</Link>
+          <p className="text-sm text-muted-foreground">Choose a username to continue as a guest, or use your existing identity.</p>
+          <Link className="chat-primary" to="/login" state={{ from }}>Continue with a username</Link>
+          <Link className="justify-self-center text-sm text-brand underline" to="/login" state={{ from, recover: true }}>Recover my identity</Link>
         </div>}
         {status === "authenticated" && <ConfirmLink kind={kind} token={token} onFailure={() => void preview.refetch()} />}
       </>}
@@ -133,6 +133,6 @@ function ConfirmLink({ kind, token, onFailure }: { kind: LinkKind; token: string
     <Button type="submit" disabled={confirm.isPending || !ready || (kind === "contact" && !introduction.trim())}>
       <Send aria-hidden="true" />{confirm.isPending ? "Sending…" : kind === "contact" ? "Send conversation request" : "Accept invitation"}
     </Button>
-    {confirm.error && <p role="alert" className="text-sm text-rose-300">{safetyError(confirm.error)}</p>}
+    {confirm.error && <p role="alert" className="text-sm text-destructive">{safetyError(confirm.error)}</p>}
   </form>
 }

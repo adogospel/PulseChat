@@ -6,13 +6,13 @@ import { modeSchema, permanent, retentionLabel, type Terms } from "@/types/lifec
 const choices = [
   [900, "15 minutes"], [3600, "1 hour"], [86400, "24 hours"], [604800, "7 days"], [2592000, "30 days"],
 ] as const
-const field = "w-full rounded-md border border-input bg-popover p-2"
+const field = "min-h-11 w-full rounded-lg border border-input bg-popover px-3 py-2 text-base sm:text-sm"
 
 export function RetentionPicker({ value, onChange }: { value: Terms; onChange: (value: Terms) => void }) {
   const [custom, setCustom] = useState(false)
-  return <fieldset className="grid gap-2 rounded-lg border border-white/10 p-3 text-sm">
-    <legend className="px-1 font-medium">Conversation retention</legend>
-    <label className="grid gap-1">Mode
+  return <fieldset className="grid gap-2 rounded-lg border border-border p-3 text-sm">
+    <legend className="px-1 font-medium">Conversation duration</legend>
+    <label className="grid gap-1">What happens when time is up?
       <select className={field} value={value.mode} onChange={(event) => {
         const mode = modeSchema.parse(event.target.value)
         setCustom(false)
@@ -43,7 +43,7 @@ export function RetentionPicker({ value, onChange }: { value: Terms; onChange: (
         }} />
       </label>}
     </>}
-    <p className="text-zinc-300">{retentionLabel(value)}</p>
-    {value.mode === "ephemeral" && <p className="text-xs text-zinc-400">Screenshots, external copies, reported evidence and temporary backups may remain.</p>}
+    <p className="text-muted-foreground">{retentionLabel(value)}</p>
+    {value.mode === "ephemeral" && <p className="text-xs text-muted-foreground">Screenshots, external copies, reported evidence and temporary backups may remain.</p>}
   </fieldset>
 }

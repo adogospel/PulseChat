@@ -36,7 +36,8 @@ it("searches the emoji catalog and inserts a chosen emoji into a reply", async (
       peerName="Peer" peerId="peer" canRetry /></ul>
     <MessageInput conversationId="room" peerName="Peer" userId="me" />
   </TooltipProvider>)
-  await user.click(screen.getByRole("button", { name: "Reply to message" }))
+  await user.click(screen.getByRole("button", { name: "Message actions" }))
+  await user.click(await screen.findByRole("menuitem", { name: "Reply to message" }))
   expect(screen.getByText("Replying to Peer")).toBeVisible()
   await user.click(screen.getByRole("button", { name: "Add emoji" }))
   const search = await screen.findByRole("searchbox", { name: "Search emoji" }, { timeout: 5000 })

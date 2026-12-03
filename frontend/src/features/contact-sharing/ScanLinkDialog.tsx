@@ -156,7 +156,13 @@ export function ScanLinkDialog({ onClose }: { onClose: () => void }) {
           if (file) void upload(file)
         }} />
       </div>
-      {camera && <video ref={video} aria-label="Camera scanner" muted playsInline className="max-h-56 w-full rounded-lg bg-black object-contain" />}
+      {camera && <div className="grid gap-2">
+        <div className="relative overflow-hidden rounded-xl bg-scrim">
+          <video ref={video} aria-label="Camera scanner" muted playsInline className="aspect-video max-h-56 w-full object-contain" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-[13%] left-1/2 aspect-square -translate-x-1/2 rounded-xl border-2 border-white" />
+        </div>
+        <p className="text-sm text-muted-foreground">Fit the entire QR code inside the frame and hold your phone steady.</p>
+      </div>}
       <form className="grid gap-2" onSubmit={open}>
         <label htmlFor="scan-link" className="font-medium">PulseChat link</label>
         <Input id="scan-link" value={value} maxLength={2048} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(event) => {
@@ -164,8 +170,8 @@ export function ScanLinkDialog({ onClose }: { onClose: () => void }) {
           setScanned(false)
           setError("")
         }} />
-        {scanned && <p role="status" className="text-indigo-200">PulseChat link detected.</p>}
-        {error && <p role="alert" className="text-rose-300">{error}</p>}
+        {scanned && <p role="status" className="text-brand">PulseChat link detected.</p>}
+        {error && <p role="alert" className="text-destructive">{error}</p>}
         <Button type="submit" disabled={!value.trim() || uploading}>Open link</Button>
       </form>
     </DialogContent>

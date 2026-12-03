@@ -74,25 +74,25 @@ export function IdentitySettings({ user }: { user: PublicUser }) {
     setAction(next)
   }
 
-  const section = "grid gap-3 rounded-2xl border border-white/[0.085] bg-[#111114] p-4 sm:p-5"
+  const section = "grid gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
   return (
     <>
       <section className={section} aria-labelledby="pulse-id-heading">
         <h3 id="pulse-id-heading" className="font-semibold">PulseID</h3>
-        <p className="text-sm text-zinc-400">Share this code so someone can find you in Contacts.</p>
-        <code className="select-all break-all rounded-lg bg-black/35 p-2.5 text-sm text-indigo-100">{user.pulse_id}</code>
+        <p className="text-sm text-muted-foreground">Share this code so someone can find you in Contacts.</p>
+        <code className="select-all break-all rounded-lg bg-muted p-2.5 text-sm text-brand">{user.pulse_id}</code>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void share(false)}>Copy PulseID</Button>
           {"share" in navigator && <Button variant="outline" onClick={() => void share(true)}>Share</Button>}
           <Button variant="outline" onClick={() => setShowSharing(true)}>PulseLink &amp; PulseQR</Button>
           <Button variant="ghost" onClick={() => confirm({ kind: "pulse" })}>Renew PulseID</Button>
         </div>
-        {feedback && <p role="status" className="text-sm text-zinc-300">{feedback}</p>}
+        {feedback && <p role="status" className="text-sm text-muted-foreground">{feedback}</p>}
         {showSharing && <PulseLinkDialog onClose={() => setShowSharing(false)} />}
       </section>
       {user.email === null && <section className={section} aria-labelledby="pulse-recovery-heading">
         <h3 id="pulse-recovery-heading" className="font-semibold">PulseRecovery</h3>
-        <p className="text-sm text-zinc-400">Use a recovery key to keep access when you change devices.</p>
+        <p className="text-sm text-muted-foreground">Use a recovery key to keep access when you change devices.</p>
         <Button variant="outline" className="justify-self-start" onClick={() => confirm({ kind: "recovery" })}>Generate key</Button>
       </section>}
       <section className={section} aria-labelledby="sessions-heading">
@@ -100,13 +100,13 @@ export function IdentitySettings({ user }: { user: PublicUser }) {
         <Button variant="outline" className="justify-self-start" aria-expanded={showDevices}
           onClick={() => setShowDevices(!showDevices)}>{showDevices ? "Hide devices" : "Manage devices"}</Button>
         {showDevices && <>
-          {devices.isPending && <p role="status" className="text-sm text-zinc-400">Loading sessions…</p>}
+          {devices.isPending && <p role="status" className="text-sm text-muted-foreground">Loading sessions…</p>}
           {devices.isError && <Button variant="ghost" onClick={() => void devices.refetch()}>Retry loading sessions</Button>}
           {devices.data && <ul className="grid gap-2">
-            {devices.data.map((device) => <li key={device.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 p-3">
+            {devices.data.map((device) => <li key={device.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-3">
               <div>
                 <p className="text-sm font-medium">{device.current ? "This device" : device.device_name ?? "Other device"}</p>
-                <p className="text-xs text-zinc-400">Last refreshed {new Date(device.last_refreshed_at).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">Last refreshed {new Date(device.last_refreshed_at).toLocaleString()}</p>
               </div>
               {!device.current && <Button variant="outline" onClick={() => confirm({ kind: "device", id: device.id })}>Sign out</Button>}
             </li>)}
@@ -121,8 +121,8 @@ export function IdentitySettings({ user }: { user: PublicUser }) {
         <DialogContent showCloseButton={false}>
           <DialogTitle>{key ? "Save your new recovery key" : action && decisions[action.kind][0]}</DialogTitle>
           {key ? <SaveRecoveryKey recoveryKey={key} onDone={() => setKey("")} /> : action && <>
-            <p className="text-sm text-zinc-300">{decisions[action.kind][1]}</p>
-            {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+            <p className="text-sm text-muted-foreground">{decisions[action.kind][1]}</p>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" disabled={pending} onClick={() => setAction(undefined)}>Cancel</Button>
               <Button className="chat-primary" disabled={pending} onClick={() => void apply()}>{pending ? "Working…" : "Confirm"}</Button>

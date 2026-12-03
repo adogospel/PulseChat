@@ -22,13 +22,13 @@ export function PrivacyPanel() {
   const value = draft ?? privacy.data
   const error = save.error ?? unblock.error
 
-  return <section className="grid gap-4 rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5">
+  return <section className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
     <h3 className="font-semibold">Privacy and safety</h3>
     <Button variant="outline" className="justify-self-start" aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? "Hide privacy controls" : "Manage privacy and blocks"}
     </Button>
     {open && <>
-      {(privacy.isPending || blocks.isPending) && <p role="status" className="text-sm text-zinc-400">Loading preferences…</p>}
+      {(privacy.isPending || blocks.isPending) && <p role="status" className="text-sm text-muted-foreground">Loading preferences…</p>}
       {(privacy.isError || blocks.isError) && <Button variant="outline" onClick={() => { void privacy.refetch(); void blocks.refetch() }}>Retry loading</Button>}
       {value && <>
         <label className="grid gap-2 text-sm">Discoverability
@@ -49,13 +49,13 @@ export function PrivacyPanel() {
         <Button className="chat-primary justify-self-start" disabled={!draft || save.isPending} onClick={() => {
           if (draft) { setFeedback(""); save.mutate(draft) }
         }}>Save privacy preferences</Button>
-        {feedback && <p role="status" className="text-sm text-zinc-300">{feedback}</p>}
+        {feedback && <p role="status" className="text-sm text-muted-foreground">{feedback}</p>}
       </>}
-      {error && <p role="alert" className="text-sm text-rose-300">{safetyError(error)}</p>}
-      <h4 className="border-t border-white/10 pt-4 text-sm font-semibold">Blocked users</h4>
-      {blocks.isSuccess && blocks.data.length === 0 && <p className="text-sm text-zinc-400">No blocked users.</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{safetyError(error)}</p>}
+      <h4 className="border-t border-border pt-4 text-sm font-semibold">Blocked users</h4>
+      {blocks.isSuccess && blocks.data.length === 0 && <p className="text-sm text-muted-foreground">No blocked users.</p>}
       <ul className="grid gap-2">
-        {blocks.data?.map((contact) => <li key={contact.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 p-3">
+        {blocks.data?.map((contact) => <li key={contact.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-3">
           <span className="min-w-0 break-words text-sm">@{contact.username}</span>
           <Button variant="outline" disabled={unblock.isPending} onClick={() => unblock.mutate(contact.id)}>Unblock</Button>
         </li>)}

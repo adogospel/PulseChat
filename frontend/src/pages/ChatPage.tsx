@@ -10,15 +10,15 @@ import { useAuthStore } from "@/stores/auth.store"
 
 function WelcomePanel() {
   return (
-    <section className="chat-welcome relative grid flex-1 place-items-center overflow-hidden px-7 text-center">
+    <section className="relative bg-chat-canvas grid flex-1 place-items-center overflow-hidden px-7 text-center">
       <div className="relative grid max-w-md justify-items-center gap-4">
-        <div aria-hidden="true" className="chat-welcome-mark mb-4 grid size-[74px] place-items-center rounded-[1.6rem] border border-indigo-400/25 bg-[#221e3e] text-indigo-200">
+        <div aria-hidden="true" className="mb-2 grid size-[74px] place-items-center rounded-[1.6rem] border border-brand/30 bg-brand-soft text-brand">
           <MessageCircleMore className="size-9" />
         </div>
         <h2 className="text-[2.15rem] leading-[1.05] font-semibold tracking-[-0.055em] xl:text-[2.6rem]">
-          Every conversation<br /> matters.
+          Your conversations
         </h2>
-        <p className="max-w-[18rem] text-sm leading-relaxed text-zinc-400">Select a conversation or find someone to start a new one.</p>
+        <p className="max-w-[18rem] text-sm leading-relaxed text-muted-foreground">Select a conversation or find someone to start a new one.</p>
         <Link to="/contacts" className="chat-primary mt-2">
           <Plus aria-hidden="true" className="size-4" /> New conversation
         </Link>

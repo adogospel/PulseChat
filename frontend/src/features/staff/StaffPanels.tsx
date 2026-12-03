@@ -10,8 +10,8 @@ import {
   type Sanction, type SanctionKind, type StaffEvent, type StaffUser, type UserActivity,
 } from "@/services/staff.service"
 
-const card = "min-w-0 rounded-xl border border-white/10 bg-[#131318] p-4"
-const selectStyle = "rounded-md border border-white/15 bg-[#17171d] p-2 text-sm"
+const card = "min-w-0 rounded-xl border border-border bg-card p-4"
+const selectStyle = "rounded-md border border-border bg-card p-2 text-sm"
 const wrap = "whitespace-pre-wrap [overflow-wrap:anywhere]"
 const date = (value: string) => new Date(value).toLocaleString()
 const ongoing = (value: string | null) => value !== null && Date.parse(value) > Date.now()
@@ -34,19 +34,19 @@ function useAction() {
 }
 
 function ErrorText({ error }: { error: Error | null }) {
-  return error && <p role="alert" className="my-2 text-sm text-rose-300">{error.message}</p>
+  return error && <p role="alert" className="my-2 text-sm text-destructive">{error.message}</p>
 }
 
 function Pagination({ offset, next, change }: { offset: number; next: number | null; change: (value: number) => void }) {
   return <nav aria-label="Pagination" className="mt-4 flex flex-wrap items-center gap-2">
     <Button variant="outline" disabled={offset === 0} onClick={() => change(Math.max(0, offset - 30))}>Previous</Button>
-    <span className="text-sm text-zinc-400">Page {offset / 30 + 1}</span>
+    <span className="text-sm text-muted-foreground">Page {offset / 30 + 1}</span>
     <Button variant="outline" disabled={next === null} onClick={() => { if (next !== null) change(next) }}>Next</Button>
   </nav>
 }
 
 function List<T>({ rows, children }: { rows: T[]; children: (row: T) => ReactNode }) {
-  return rows.length ? <ul className="grid gap-2">{rows.map(children)}</ul> : <p className="py-3 text-sm text-zinc-400">No matching records.</p>
+  return rows.length ? <ul className="grid gap-2">{rows.map(children)}</ul> : <p className="py-3 text-sm text-muted-foreground">No matching records.</p>
 }
 
 function PageList<T>({ path, offset, change, children }: {
@@ -81,8 +81,8 @@ export function UsersPanel({ canBan }: { canBan: boolean }) {
         <li key={user.id} className={card}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className={wrap}>
-              <p>{user.display_name} <span className="text-zinc-400">@{user.username}</span></p>
-              <p className="text-sm capitalize text-zinc-400">{user.role} · {accountStatus(user)}</p>
+              <p>{user.display_name} <span className="text-muted-foreground">@{user.username}</span></p>
+              <p className="text-sm capitalize text-muted-foreground">{user.role} · {accountStatus(user)}</p>
             </div>
             <Button size="sm" variant="outline" aria-pressed={selected?.id === user.id} onClick={() => setSelected(user)}>Activity</Button>
           </div>
@@ -107,7 +107,7 @@ function UserActivityPanel({ user, canBan }: { user: StaffUser; canBan: boolean 
     {query.data && <>
       <h3 className="mt-5 mb-2 font-medium">Active sessions</h3>
       <List rows={query.data.sessions.items}>{(session) =>
-        <li key={session.session_id} className="rounded-md bg-white/5 p-2 text-sm">
+        <li key={session.session_id} className="rounded-md bg-muted p-2 text-sm">
           Started {date(session.created_at)}
         </li>
       }</List>
@@ -132,7 +132,7 @@ function SanctionForm({ id, canBan }: { id: string; canBan: boolean }) {
       body: { kind, reason: form.get("reason"), minutes: timed ? Number(form.get("minutes")) : null },
     }, { onSuccess: () => element.reset() })
   }
-  return <form className="grid gap-3 rounded-lg border border-white/10 p-3" onSubmit={submit}>
+  return <form className="grid gap-3 rounded-lg border border-border p-3" onSubmit={submit}>
     <label className="grid gap-1 text-sm">Sanction
       <select className={selectStyle} value={kind} onChange={(event) => setKind(event.target.value as SanctionKind)}>
         <option value="warning">Warning</option><option value="restriction">Restriction</option>
@@ -142,7 +142,7 @@ function SanctionForm({ id, canBan }: { id: string; canBan: boolean }) {
     {timed && <label className="grid gap-1 text-sm">Duration in minutes<Input name="minutes" type="number" min={1} max={10080} required /></label>}
     <label className="grid gap-1 text-sm">Reason shown to the affected user<Textarea name="reason" rows={2} maxLength={500} required /></label>
     <Button type="submit" disabled={action.isPending}>Apply sanction</Button>
-    {action.isSuccess && <p role="status" className="text-sm text-emerald-300">Sanction applied.</p>}
+    {action.isSuccess && <p role="status" className="text-sm text-success">Sanction applied.</p>}
     <ErrorText error={action.error} />
   </form>
 }
@@ -156,9 +156,9 @@ function SanctionRow({ row, canBan }: { row: Sanction; canBan: boolean }) {
   return <li className={card}>
     <p className="capitalize">{row.kind} · {date(row.created_at)}</p>
     <p className={wrap}>{row.reason}</p>
-    <p className="text-xs text-zinc-400 [overflow-wrap:anywhere]">Identity {row.user_id} · Staff {row.actor_id}</p>
-    {row.expires_at && <p className="text-sm text-zinc-400">Expires {date(row.expires_at)}</p>}
-    {row.revoked_at && <p className="text-sm text-zinc-400">Revoked {date(row.revoked_at)}</p>}
+    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">Identity {row.user_id} · Staff {row.actor_id}</p>
+    {row.expires_at && <p className="text-sm text-muted-foreground">Expires {date(row.expires_at)}</p>}
+    {row.revoked_at && <p className="text-sm text-muted-foreground">Revoked {date(row.revoked_at)}</p>}
     {!row.revoked_at && (row.kind !== "ban" || canBan) && <Button className="mt-2" size="sm" variant="outline" disabled={action.isPending}
       onClick={() => action.mutate({ path: `/sanctions/${row.id}/revoke` })}>Revoke</Button>}
     <ErrorText error={action.error} />
@@ -190,7 +190,7 @@ export function ReportsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="capitalize">{row.category} · {row.target_type} · {row.state}</p>
-          <p className="text-xs text-zinc-400 [overflow-wrap:anywhere]">{date(row.created_at)} · Identity {row.subject_id}</p>
+          <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{date(row.created_at)} · Identity {row.subject_id}</p>
         </div>
         <Button variant="outline" size="sm" aria-expanded={selected === row.id}
           onClick={() => setSelected(selected === row.id ? undefined : row.id)}>{selected === row.id ? "Close evidence" : "Review evidence"}</Button>
@@ -208,12 +208,12 @@ function ReportDetail({ row }: { row: Report }) {
     staleTime: Infinity, refetchOnWindowFocus: false,
   })
   const decide = (state: ReportState) => action.mutate({ path: `/reports/${row.id}`, method: "PATCH", body: { state } })
-  return <div className="mt-3 grid gap-2 border-t border-white/10 pt-3 text-sm">
+  return <div className="mt-3 grid gap-2 border-t border-border pt-3 text-sm">
     {evidence.isPending && <p role="status">Loading evidence…</p>}
     <ErrorText error={evidence.error} />
     {evidence.data && <>
       <p className={wrap}>{evidence.data.description ?? "No description submitted."}</p>
-      {evidence.data.evidence && <blockquote className={`rounded-md border-l-2 border-indigo-400 bg-white/5 p-3 ${wrap}`}>{evidence.data.evidence}</blockquote>}
+      {evidence.data.evidence && <blockquote className={`rounded-md border-l-2 border-ring bg-muted p-3 ${wrap}`}>{evidence.data.evidence}</blockquote>}
       {row.state === "pending" && <Button size="sm" disabled={action.isPending} onClick={() => decide("reviewing")}>Start review</Button>}
       {row.state === "reviewing" && <div className="flex gap-2">
         <Button size="sm" disabled={action.isPending} onClick={() => decide("resolved")}>Resolve</Button>
@@ -229,7 +229,7 @@ export function AuditPanel({ category }: { category: "security" | "audit" }) {
   return <PageList<StaffEvent> path={`/events/${category}`} offset={offset} change={setOffset}>{(row) =>
     <li className={card} key={row.id}>
       <p className="capitalize">{row.action.replaceAll("_", " ")}</p>
-      <p className="text-xs text-zinc-400 [overflow-wrap:anywhere]">
+      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
         {date(row.created_at)}{row.actor_id && ` · Staff ${row.actor_id}`}{row.target_id && ` · Target ${row.target_id}`}
       </p>
     </li>
@@ -248,7 +248,7 @@ export function DataPanel() {
     <PageList<DataRequest> path="/data" offset={offset} change={setOffset}>{(row) =>
       <li className={card} key={row.id}>
         <p className="capitalize">{row.kind} · {row.resolution ?? "Pending"}</p>
-        <p className="text-xs text-zinc-400 [overflow-wrap:anywhere]">{date(row.created_at)} · Identity {row.user_id}</p>
+        <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{date(row.created_at)} · Identity {row.user_id}</p>
         {row.description && <p className={`my-2 text-sm ${wrap}`}>{row.description}</p>}
         {!row.resolved_at && <div className="mt-3 flex flex-wrap gap-2">
           <Button disabled={action.isPending} size="sm" onClick={() => decide(row, row.kind === "erasure" ? "erase" : "completed")}>

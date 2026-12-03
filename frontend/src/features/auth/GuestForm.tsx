@@ -47,12 +47,12 @@ export function GuestForm({ onRecover, onPassword }: { onRecover: () => void; on
       <p id="guest-username-help" className="text-sm text-muted-foreground">
         People can find you by this username. Save your PulseRecovery key after joining.
       </p>
-      {error && <p role="alert" className="rounded-lg border border-red-400/25 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
+      {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-danger-soft p-3 text-sm text-destructive">{error}</p>}
       {(challenge.isError || (challenge.data?.required && !challenge.data.site_key)) &&
-        <p role="alert" className="text-sm text-rose-300">Human verification unavailable.</p>}
+        <p role="alert" className="text-sm text-destructive">Human verification unavailable.</p>}
       {challenge.data?.required && challenge.data.site_key &&
         <Turnstile key={revision} siteKey={challenge.data.site_key} action="identity" onToken={setToken} />}
-      <Button type="submit" disabled={isSubmitting || !ready} className="h-12 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500">
+      <Button type="submit" disabled={isSubmitting || !ready} className="h-12 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90">
         {isSubmitting ? "Creating your identity…" : "Start chatting"}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2">

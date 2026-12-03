@@ -174,6 +174,7 @@ describe("protected session", () => {
     expect(await screen.findByRole("heading", { name: "Pulse User" })).toBeVisible()
     queryClient.setQueryData(["private"], { data: true })
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out" }))
     expect(await screen.findByRole("heading", { name: "Sign in page" })).toBeVisible()
     expect(useAuthStore.getState().accessToken).toBeNull()
     expect(queryClient.getQueryData(["private"])).toBeUndefined()

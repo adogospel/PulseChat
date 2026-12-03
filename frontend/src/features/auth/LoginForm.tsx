@@ -32,8 +32,8 @@ export function LoginForm() {
       <AuthField {...register("password")} id="password" label="Password" type="password"
         placeholder="Enter your password" autoComplete="current-password"
         error={errors.password?.message} />
-      {error && <p role="alert" className="rounded-lg border border-red-400/25 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
-      <Button type="submit" disabled={isSubmitting} className="h-12 gap-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500">
+      {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-danger-soft p-3 text-sm text-destructive">{error}</p>}
+      <Button type="submit" disabled={isSubmitting} className="h-12 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90">
         {isSubmitting ? "Signing in…" : "Sign in"}
         {isSubmitting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <ArrowRight aria-hidden="true" />}
       </Button>

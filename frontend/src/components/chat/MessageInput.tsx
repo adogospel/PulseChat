@@ -90,25 +90,25 @@ export function MessageInput({ conversationId, peerName, userId }: { conversatio
   }
 
   return (
-    <div className="chat-composer shrink-0 border-t border-white/[0.07] bg-[#0e0e11] px-3 pt-1.5 sm:px-6">
+    <div className="chat-composer shrink-0 border-t border-border bg-card px-3 pt-1.5 sm:px-6">
       <div className="mx-auto w-full max-w-[62rem]">
         <TypingIndicator conversationId={conversationId} name={peerName} />
-        {cooldownUntil > 0 && <p role="status" className="mb-2 text-xs text-amber-200">
+        {cooldownUntil > 0 && <p role="status" className="mb-2 text-xs text-warning">
           Sending paused until {new Date(cooldownUntil).toLocaleTimeString()}.
         </p>}
         {challengePending && <MessageChallenge />}
-        {reply && <div className="mb-1.5 flex items-center gap-2 rounded-lg border-l-2 border-indigo-400 bg-indigo-500/10 px-3 py-1">
+        {reply && <div className="mb-1.5 flex items-center gap-2 rounded-lg border-l-2 border-ring bg-brand-soft px-3 py-1">
           <div role="status" className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-indigo-200">Replying to {reply.sender_id === userId ? "yourself" : peerName}</p>
-            <p className="truncate text-xs text-zinc-200">{reply.content}</p>
+            <p className="text-xs font-semibold text-brand">Replying to {reply.sender_id === userId ? "yourself" : peerName}</p>
+            <p className="truncate text-xs text-foreground">{reply.content}</p>
           </div>
           <button type="button" aria-label="Cancel reply" onClick={() => useChatStore.getState().setReply(conversationId)}
-            className="grid size-9 place-items-center rounded-md hover:bg-white/10"><X aria-hidden="true" className="size-4" /></button>
+            className="grid size-9 place-items-center rounded-md hover:bg-muted"><X aria-hidden="true" className="size-4" /></button>
         </div>}
-        <form onSubmit={onSubmit} className="flex min-w-0 items-end gap-1 rounded-2xl border border-white/10 bg-[#17171b] p-1.5 focus-within:border-indigo-400/45 sm:gap-2">
+        <form onSubmit={onSubmit} className="flex min-w-0 items-end gap-1 rounded-2xl border border-border bg-card p-1.5 focus-within:border-brand/30 sm:gap-2">
           <Dialog open={showEmoji} onOpenChange={(open) => { focusComposer.current = false; setShowEmoji(open) }}>
             <DialogTrigger render={<button type="button" aria-label="Add emoji" title="Add emoji"
-              className="grid size-11 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-400" />}>
+              className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" />}>
               <Smile aria-hidden="true" className="size-[19px]" />
             </DialogTrigger>
             <DialogContent initialFocus={false}
@@ -128,18 +128,18 @@ export function MessageInput({ conversationId, peerName, userId }: { conversatio
             }}
             onCompositionStart={() => { composing.current = true }}
             onCompositionEnd={() => { composing.current = false }}
-            className="chat-scroll min-h-[42px] min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-base leading-[1.4] outline-none placeholder:text-zinc-400 sm:text-sm" />
+            className="chat-scroll min-h-[42px] min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-base leading-[1.4] outline-none placeholder:text-muted-foreground sm:text-sm" />
           <Tooltip>
             <TooltipTrigger render={<Button type="submit" aria-label="Send message" disabled={!text.trim() || invalid || blocked}
-              className="size-11 shrink-0 rounded-xl bg-[#5145db] p-0 text-white hover:bg-[#5a50e5] disabled:bg-indigo-500/30" />}>
+              className="size-11 shrink-0 rounded-xl p-0 disabled:bg-muted disabled:text-muted-foreground" />}>
               <ArrowUp aria-hidden="true" className="size-5!" />
             </TooltipTrigger>
             <TooltipContent>Send message</TooltipContent>
           </Tooltip>
         </form>
-        <div className="mt-1.5 flex justify-between px-1 text-[0.67rem] text-zinc-400">
+        <div className="mt-1.5 flex justify-between px-1 text-[0.67rem] text-muted-foreground">
           <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:block">Enter to send · Shift+Enter for a new line</span>
-          {(length > 3600 || invalid) && <span id="composer-limit" className={invalid ? "text-rose-300" : undefined}>
+          {(length > 3600 || invalid) && <span id="composer-limit" className={invalid ? "text-destructive" : undefined}>
             {text.includes("\0") ? "The message contains an unsupported character." : `${length}/4000 characters`}
           </span>}
         </div>
@@ -171,11 +171,11 @@ function MessageChallenge() {
     }
   }
 
-  return <div className="mb-2 grid gap-2 rounded-lg border border-amber-500/25 p-2">
-    <p role="status" className="text-sm text-amber-200">Verify that you’re human to resume sending messages.</p>
+  return <div className="mb-2 grid gap-2 rounded-lg border border-warning/30 p-2">
+    <p role="status" className="text-sm text-warning">Verify that you’re human to resume sending messages.</p>
     {challenge.data?.site_key && <Turnstile key={revision} siteKey={challenge.data.site_key} action="message" onToken={setToken} />}
     {(error || challenge.isError || (challenge.data && !challenge.data.site_key)) &&
-      <p role="alert" className="text-sm text-rose-300">{error || "Human verification is unavailable."}</p>}
+      <p role="alert" className="text-sm text-destructive">{error || "Human verification is unavailable."}</p>}
     <Button type="button" size="sm" className="justify-self-start" disabled={busy || !token} onClick={() => void verify()}>
       Verify
     </Button>

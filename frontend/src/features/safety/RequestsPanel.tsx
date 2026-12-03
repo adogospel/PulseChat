@@ -35,24 +35,24 @@ export function RequestsPanel({ showSent = false }: { showSent?: boolean }) {
     <Button variant="outline" aria-expanded={open} className="justify-self-start" onClick={() => {
       setOpen(!open)
       if (!open && unseen) mark.mutate()
-    }}>Conversation requests {unseen > 0 && <span aria-label={`${unseen} unread`} className="rounded-full bg-indigo-500/25 px-2 py-0.5 text-xs">{unseen}</span>}</Button>
+    }}>Conversation requests {unseen > 0 && <span aria-label={`${unseen} unread`} className="rounded-full bg-brand-soft px-2 py-0.5 text-xs">{unseen}</span>}</Button>
     {open && <>
       <div className="flex flex-wrap gap-2">
         <Button variant={incoming ? "secondary" : "ghost"} aria-pressed={incoming} onClick={() => { setIncoming(true); if (unseen) mark.mutate() }}>Received</Button>
         <Button variant={!incoming ? "secondary" : "ghost"} aria-pressed={!incoming} onClick={() => setIncoming(false)}>Sent</Button>
       </div>
-      {requests.isPending && <p role="status" className="text-sm text-zinc-400">Loading requests…</p>}
+      {requests.isPending && <p role="status" className="text-sm text-muted-foreground">Loading requests…</p>}
       {requests.isError && <Button variant="ghost" onClick={() => void requests.refetch()}>Retry loading requests</Button>}
-      {requests.isSuccess && rows.length === 0 && <p className="text-sm text-zinc-400">No {incoming ? "received" : "sent"} requests.</p>}
+      {requests.isSuccess && rows.length === 0 && <p className="text-sm text-muted-foreground">No {incoming ? "received" : "sent"} requests.</p>}
       {unseen > 0 && incoming && <Button variant="ghost" onClick={() => mark.mutate()}>Mark as read</Button>}
       <ul className="grid gap-2">
-        {rows.map((row) => <li key={row.id} className="grid gap-2 rounded-xl border border-white/10 bg-[#111114] p-3">
+        {rows.map((row) => <li key={row.id} className="grid gap-2 rounded-xl border border-border bg-card p-3">
           <div className="flex flex-wrap justify-between gap-1">
-            <p className="font-medium [overflow-wrap:anywhere]">{row.peer.display_name} <span className="text-sm text-zinc-400">@{row.peer.username}</span></p>
-            <span className="text-xs capitalize text-zinc-400">{row.state}</span>
+            <p className="font-medium [overflow-wrap:anywhere]">{row.peer.display_name} <span className="text-sm text-muted-foreground">@{row.peer.username}</span></p>
+            <span className="text-xs capitalize text-muted-foreground">{row.state}</span>
           </div>
-          <p className="whitespace-pre-wrap text-sm text-zinc-300 [overflow-wrap:anywhere]">{row.introduction}</p>
-          <p className="text-sm text-indigo-200">{retentionLabel(row.terms ?? permanent)}</p>
+          <p className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">{row.introduction}</p>
+          <p className="text-sm text-brand">{retentionLabel(row.terms ?? permanent)}</p>
           <div className="flex flex-wrap gap-1">
             {row.state === "pending" && (row.incoming ? <>
               <Button className="chat-primary" disabled={change.isPending} onClick={() => change.mutate({ id: row.id, action: "accept" })}>Accept request and terms</Button>

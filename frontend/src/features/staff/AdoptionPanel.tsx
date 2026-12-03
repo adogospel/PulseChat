@@ -36,14 +36,14 @@ export function AdoptionPanel() {
   const accepted = data.delivery.accepted ?? 0
   const errors = (data.delivery.temporary ?? 0) + (data.delivery.failed ?? 0) + (data.delivery.gone ?? 0)
   return <div className="grid gap-5">
-    <p className="text-sm text-zinc-400">Last 30 UTC days. Engagement and retention use identities that chose to participate. Subscriptions show the current total.</p>
+    <p className="text-sm text-muted-foreground">Last 30 UTC days. Engagement and retention use identities that chose to participate. Subscriptions show the current total.</p>
     <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {metrics.map(([field, label]) => <div key={field} className="rounded-xl border border-white/10 bg-[#131318] p-4">
-        <dt className="text-sm text-zinc-400">{label}</dt>
+      {metrics.map(([field, label]) => <div key={field} className="rounded-xl border border-border bg-card p-4">
+        <dt className="text-sm text-muted-foreground">{label}</dt>
         <dd className="mt-1 text-2xl font-semibold tabular-nums">{data[field].toLocaleString()}</dd>
       </div>)}
     </dl>
-    <section aria-labelledby="retention-title" className="rounded-xl border border-white/10 p-4">
+    <section aria-labelledby="retention-title" className="rounded-xl border border-border p-4">
       <h2 id="retention-title" className="mb-3 font-semibold">Retention</h2>
       <ul className="grid gap-2 sm:grid-cols-3">
         {(["1", "7", "30"] as const).map((day) => {
@@ -52,10 +52,10 @@ export function AdoptionPanel() {
         })}
       </ul>
     </section>
-    <section aria-labelledby="delivery-title" className="rounded-xl border border-white/10 p-4">
+    <section aria-labelledby="delivery-title" className="rounded-xl border border-border p-4">
       <h2 id="delivery-title" className="mb-2 font-semibold">Push providers</h2>
-      <p className="text-sm text-zinc-300">{accepted} accepted attempts · {errors} errors · {accepted + errors ? ((100 * accepted) / (accepted + errors)).toFixed(1) + "%" : "—"} accepted</p>
-      <p className="mt-1 text-xs text-zinc-400">The provider response measures acceptance. Device display depends on the browser and operating system.</p>
+      <p className="text-sm text-muted-foreground">{accepted} accepted attempts · {errors} errors · {accepted + errors ? ((100 * accepted) / (accepted + errors)).toFixed(1) + "%" : "—"} accepted</p>
+      <p className="mt-1 text-xs text-muted-foreground">The provider response measures acceptance. Device display depends on the browser and operating system.</p>
     </section>
   </div>
 }

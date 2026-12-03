@@ -26,20 +26,20 @@ export function AuthField({ id, label, error, type, ...input }: AuthFieldProps) 
           type={isPassword && visible ? "text" : type}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy || undefined}
-          className={`h-12 rounded-xl px-3.5 placeholder:text-zinc-400 ${isPassword ? "pr-14" : ""}`}
+          className={`h-12 rounded-xl px-3.5 placeholder:text-muted-foreground ${isPassword ? "pr-14" : ""}`}
         />
         {isPassword && (
           <button
             type="button"
             aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
             onClick={() => setVisible((value) => !value)}
-            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-zinc-400 hover:text-white focus-visible:outline-2 focus-visible:outline-primary"
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
           >
             {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
           </button>
         )}
       </div>
-      {error && <p id={`${id}-error`} role="alert" className="text-sm text-red-300">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
   )
 }

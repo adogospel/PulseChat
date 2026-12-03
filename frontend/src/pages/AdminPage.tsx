@@ -66,9 +66,9 @@ function StaffLogin({ onSignIn }: { onSignIn: (user: Staff) => void }) {
     }
   }
 
-  return <main className="grid min-h-dvh place-items-center bg-[#09090b] px-4 py-12">
-    <section className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111116] p-6 sm:p-8">
-      <div className="mb-5 grid size-11 place-items-center rounded-xl bg-indigo-500/20 text-indigo-200">
+  return <main className="grid min-h-dvh place-items-center bg-background px-4 py-12">
+    <section className="w-full max-w-md rounded-2xl border border-border bg-sidebar p-6 sm:p-8">
+      <div className="mb-5 grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
         <ShieldCheck aria-hidden="true" className="size-5" />
       </div>
       <h1 className="mb-5 text-2xl font-semibold tracking-tight">PulseChat staff sign-in</h1>
@@ -76,10 +76,10 @@ function StaffLogin({ onSignIn }: { onSignIn: (user: Staff) => void }) {
         <label className="grid gap-2 text-sm">Username<Input name="username" autoComplete="username" minLength={3} maxLength={30} required /></label>
         <label className="grid gap-2 text-sm">Staff password<Input name="password" type="password" autoComplete="current-password" maxLength={128} required /></label>
         <label className="grid gap-2 text-sm">Authenticator code<Input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
-        {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button disabled={busy} type="submit">{busy ? "Signing in…" : "Sign in"}</Button>
       </form>
-      <Link to="/login" className="mt-5 inline-block text-sm text-indigo-300 underline">Back to PulseChat</Link>
+      <Link to="/login" className="mt-5 inline-block text-sm text-brand underline">Back to PulseChat</Link>
     </section>
   </main>
 }

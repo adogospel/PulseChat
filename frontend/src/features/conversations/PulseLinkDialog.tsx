@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
 
 import { Turnstile } from "@/components/common/Turnstile"
+import { UserAvatar } from "@/components/common/UserAvatar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { linkTarget } from "@/features/contact-sharing/contact-link"
@@ -23,7 +24,9 @@ export function PulseLinkDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [feedback, setFeedback] = useState("")
-  const pulseId = useAuthStore((state) => state.user?.pulse_id)
+  const [pendingRevoke, setPendingRevoke] = useState<{ id: string; kind: "contact" | "invite" }>()
+  const user = useAuthStore((state) => state.user)
+  const pulseId = user?.pulse_id
   const challenge = useChallenge()
   const query = useQueryClient()
   const list = useQuery({ queryKey: ["pulse-links", "invites"], queryFn: ({ signal }) => listPulseLinks(signal), enabled: mode === "invite" })
@@ -74,6 +77,8 @@ export function PulseLinkDialog({ onClose }: { onClose: () => void }) {
       await revokePulseLink(id)
       if (version !== useAuthStore.getState().version) return
       if (link?.id === id) setLink(undefined)
+      setFeedback(pendingRevoke?.kind === "contact" ? "Contact link revoked." : "Invitation revoked.")
+      setPendingRevoke(undefined)
       await query.invalidateQueries({ queryKey: ["pulse-links"] })
     } catch (failure) {
       setError(safetyError(failure))
@@ -97,28 +102,38 @@ export function PulseLinkDialog({ onClose }: { onClose: () => void }) {
     <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
       <DialogTitle className="pr-8">Contact Sharing Center</DialogTitle>
       <DialogDescription>Share your contact details or invite one person to chat.</DialogDescription>
-      {pulseId && <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 p-3">
-        <code className="select-all break-all text-indigo-100">{pulseId}</code>
-        <Button size="sm" variant="ghost" onClick={() => void copyPulseId()}>Copy PulseID</Button>
-        {feedback && <p role="status" className="basis-full text-indigo-200">{feedback}</p>}
+      {pulseId && user && <div className="grid gap-3 rounded-2xl border border-bubble-line bg-brand-soft p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <UserAvatar name={user.display_name} identity={user.id} />
+          <div className="min-w-0">
+            <p className="font-heading text-base font-bold [overflow-wrap:anywhere]">{user.display_name}</p>
+            <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">@{user.username}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-bubble-line pt-2">
+          <code className="select-all break-all text-sm text-brand">{pulseId}</code>
+          <Button size="sm" variant="ghost" onClick={() => void copyPulseId()}>Copy PulseID</Button>
+        </div>
       </div>}
       <div className="flex flex-wrap gap-2" aria-label="Link type" role="group">
         <Button variant={mode === "contact" ? "secondary" : "outline"} aria-pressed={mode === "contact"} disabled={busy} onClick={() => changeMode("contact")}>My PulseLink</Button>
         <Button variant={mode === "invite" ? "secondary" : "outline"} aria-pressed={mode === "invite"} disabled={busy} onClick={() => changeMode("invite")}>Invitations</Button>
       </div>
-      <p className="text-sm text-zinc-300">{mode === "contact"
+      <p className="text-sm text-muted-foreground">{mode === "contact"
         ? "People can use your contact link to send a conversation request. The link stays active until you revoke it, even if you renew your PulseID."
         : "Share an invitation privately. The first eligible person to accept can open a conversation."}</p>
       {mode === "contact" && contact.isPending && <p role="status">Loading your PulseLink…</p>}
       {mode === "contact" && contact.isError && <Button variant="outline" onClick={() => void contact.refetch()}>Retry loading PulseLink</Button>}
       {mode === "contact" && contact.data && contactTarget && <>
         <ShareLink key={contact.data.id} title="Contact link" url={window.location.origin + contactTarget.pathname + contactTarget.hash} />
-        <Button variant="outline" className="justify-self-start" disabled={busy} onClick={() => { if (contact.data) void revoke(contact.data.id) }}>Revoke contact link</Button>
+        <Button variant="ghost" className="justify-self-start text-destructive" disabled={busy || Boolean(pendingRevoke)} onClick={() => {
+          if (contact.data) setPendingRevoke({ id: contact.data.id, kind: "contact" })
+        }}>Revoke contact link</Button>
       </>}
       {needsForm && <form className="grid gap-2" onSubmit={(event) => void create(event)}>
         {mode === "invite" && <>
           <label className="text-sm font-medium" htmlFor="invite-validity">Invitation expires after</label>
-          <select id="invite-validity" className="rounded-lg border border-white/10 bg-[#151518] p-2" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
+          <select id="invite-validity" className="rounded-lg border border-border bg-muted p-2" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
             <option value={15}>15 minutes</option>
             <option value={60}>1 hour</option>
             <option value={1440}>24 hours</option>
@@ -134,19 +149,29 @@ export function PulseLinkDialog({ onClose }: { onClose: () => void }) {
           {busy ? "Creating…" : mode === "contact" ? "Create my PulseLink" : "Create invitation"}
         </Button>
       </form>}
-      {mode === "invite" && link && <div className="grid gap-2 rounded-xl border border-indigo-400/20 p-3">
+      {mode === "invite" && link && <div className="grid gap-2 rounded-xl border border-brand/30 p-3">
         <p>Copy, share or download this invitation now. Its URL is shown once.</p>
         <ShareLink key={link.id} title="Invitation" url={link.url} />
       </div>}
       {mode === "invite" && list.isPending && <p role="status">Loading invitations…</p>}
       {mode === "invite" && !!list.data?.length && <ul aria-label="Active invitations" className="grid gap-2">
-        {list.data.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-sm">
+        {list.data.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-sm">
           <span>{retentionLabel(item.terms)}<br />Link expires {new Date(item.expires_at).toLocaleString()}</span>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => void revoke(item.id)}>Revoke</Button>
+          <Button size="sm" variant="outline" disabled={busy || Boolean(pendingRevoke)}
+            onClick={() => setPendingRevoke({ id: item.id, kind: "invite" })}>Revoke</Button>
         </li>)}
       </ul>}
       {mode === "invite" && list.isError && <Button variant="outline" onClick={() => void list.refetch()}>Retry loading invitations</Button>}
-      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+      {pendingRevoke && <section className="grid gap-2 rounded-xl border border-destructive/30 bg-danger-soft p-3">
+        <h3 className="font-bold">Revoke this {pendingRevoke.kind === "contact" ? "contact link" : "invitation"}?</h3>
+        <p className="text-sm text-muted-foreground">Anyone who has the link will need a new one. Existing conversations stay available.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={busy} onClick={() => setPendingRevoke(undefined)}>Keep link</Button>
+          <Button variant="destructive" disabled={busy} onClick={() => void revoke(pendingRevoke.id)}>Confirm revocation</Button>
+        </div>
+      </section>}
+      {feedback && <p role="status" className="text-sm text-brand">{feedback}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </DialogContent>
   </Dialog>
 }

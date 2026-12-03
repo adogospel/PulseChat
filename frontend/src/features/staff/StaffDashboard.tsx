@@ -28,18 +28,18 @@ export function StaffDashboard({ user, onExit }: { user: Staff; onExit: () => Pr
   const administrator = user.role === "admin"
   const allowed = sections.filter((item) => !("admin" in item) || administrator)
   const section = allowed.find((item) => item.id === active) ?? sections[0]
-  return <main className="min-h-dvh bg-[#09090b] text-zinc-100 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-    <aside className="border-b border-white/10 bg-[#111116] p-4 lg:border-r lg:border-b-0 lg:p-5">
+  return <main className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <aside className="border-b border-border bg-sidebar p-4 lg:border-r lg:border-b-0 lg:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/" className="text-lg font-semibold tracking-tight">PulseChat</Link>
-          <p className="text-sm capitalize text-zinc-400">{user.username} · {user.role}</p>
+          <p className="text-sm capitalize text-muted-foreground">{user.username} · {user.role}</p>
         </div>
         <Button variant="ghost" size="sm" disabled={exit.isPending} onClick={() => exit.mutate()}>
           <LogOut aria-hidden="true" className="size-4" /> Sign out
         </Button>
       </div>
-      {exit.isError && <p role="alert" className="mt-2 text-sm text-rose-300">Could not sign out. Try again.</p>}
+      {exit.isError && <p role="alert" className="mt-2 text-sm text-destructive">Could not sign out. Try again.</p>}
       <nav aria-label="Administration" className="mt-5 flex flex-wrap gap-1 lg:grid">
         {allowed.map(({ id, label, icon: Icon }) => <Button key={id} size="sm"
           aria-current={id === section.id ? "page" : undefined}
@@ -78,10 +78,10 @@ function Stats({ system }: { system: boolean }) {
     refetchInterval: 10_000,
   })
   if (data.isPending) return <p role="status">Loading statistics…</p>
-  if (data.isError) return <p role="alert" className="text-rose-300">Statistics unavailable.</p>
+  if (data.isError) return <p role="alert" className="text-destructive">Statistics unavailable.</p>
   return <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-    {(system ? health : overview).map(([key, label]) => <div key={key} className="rounded-xl border border-white/10 bg-[#131318] p-5">
-      <dt className="text-sm text-zinc-400">{label}</dt>
+    {(system ? health : overview).map(([key, label]) => <div key={key} className="rounded-xl border border-border bg-card p-5">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-2 text-2xl font-semibold tabular-nums">{data.data[key]?.toLocaleString() ?? "—"}</dd>
     </div>)}
   </dl>

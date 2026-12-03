@@ -65,7 +65,7 @@ export function SafetyDialog({ action, onClose }: { action: SafetyAction; onClos
             {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>}
-        {action.kind === "block" ? <p className="text-sm text-zinc-300">
+        {action.kind === "block" ? <p className="text-sm text-muted-foreground">
           New messages and requests stop in both directions. Existing history stays available.
         </p> : <label className="grid gap-2 text-sm">
           {action.kind === "request" ? "Introduce yourself" : "Add context (optional)"}
@@ -74,10 +74,10 @@ export function SafetyDialog({ action, onClose }: { action: SafetyAction; onClos
         </label>}
         {action.kind === "request" && <RetentionPicker value={terms} onChange={setTerms} />}
         {action.kind !== "block" && (challenge.isError || (challenge.data?.required && !challenge.data.site_key))
-          && <p role="alert" className="text-sm text-rose-300">Human verification is unavailable.</p>}
+          && <p role="alert" className="text-sm text-destructive">Human verification is unavailable.</p>}
         {action.kind !== "block" && challenge.data?.required && challenge.data.site_key &&
           <Turnstile key={revision} siteKey={challenge.data.site_key} action={action.kind === "request" ? "contact" : "report"} onToken={setToken} />}
-        {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button type="submit" className="chat-primary" disabled={!ready || busy || (action.kind === "request" && (!text.trim() || !validTerms(terms)))}>

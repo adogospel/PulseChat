@@ -77,37 +77,37 @@ export function PushSettingsPanel() {
   }
 
   const canEnable = supported && !needsHomeScreen && permission !== "denied" && Boolean(data?.public_key)
-  return <section aria-labelledby="pulse-push-title" className="grid gap-4 rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5">
+  return <section aria-labelledby="pulse-push-title" className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
     <div className="flex gap-3">
-      <BellRing aria-hidden="true" className="size-5 shrink-0 text-indigo-300" />
+      <BellRing aria-hidden="true" className="size-5 shrink-0 text-brand" />
       <div>
         <h3 id="pulse-push-title" className="font-semibold">PulsePush</h3>
-        <p className="mt-1 text-sm text-zinc-400">Get alerts on this device even when PulseChat is closed, where supported. Alerts do not include names or message text.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Get alerts on this device even when PulseChat is closed, where supported. Alerts do not include names or message text.</p>
       </div>
     </div>
-    {settings.isPending && <p role="status" className="text-sm text-zinc-400">Loading preferences…</p>}
+    {settings.isPending && <p role="status" className="text-sm text-muted-foreground">Loading preferences…</p>}
     {settings.isError && <Button variant="outline" className="justify-self-start" onClick={() => void settings.refetch()}>Retry loading preferences</Button>}
-    {needsHomeScreen ? <p className="text-sm text-zinc-300">In Safari, choose Share, then Add to Home Screen. Open PulseChat from its icon to enable notifications.</p>
-      : !supported ? <p className="text-sm text-zinc-300">Web Push is unavailable in this browser or connection.</p>
-      : permission === "denied" ? <p className="text-sm text-zinc-300">Notifications are blocked. You can change this in your browser or device settings.</p>
-      : data && !data.public_key && <p className="text-sm text-zinc-300">Web Push is unavailable on this server.</p>}
+    {needsHomeScreen ? <p className="text-sm text-muted-foreground">In Safari, choose Share, then Add to Home Screen. Open PulseChat from its icon to enable notifications.</p>
+      : !supported ? <p className="text-sm text-muted-foreground">Web Push is unavailable in this browser or connection.</p>
+      : permission === "denied" ? <p className="text-sm text-muted-foreground">Notifications are blocked. You can change this in your browser or device settings.</p>
+      : data && !data.public_key && <p className="text-sm text-muted-foreground">Web Push is unavailable on this server.</p>}
     {data && <>
       <Button variant="outline" className="min-h-10 justify-self-start" disabled={busy || (!data.subscribed && !canEnable)} onClick={() => void toggle()}>
         {data.subscribed ? "Disable on this device" : "Enable on this device"}
       </Button>
-      <fieldset className="grid gap-3 border-t border-white/10 pt-3">
-        <legend className="pr-2 text-sm text-zinc-400">Alerts across your devices</legend>
+      <fieldset className="grid gap-3 border-t border-border pt-3">
+        <legend className="pr-2 text-sm text-muted-foreground">Alerts across your devices</legend>
         {types.map(([key, label]) => <label key={key} className="flex min-h-9 items-center justify-between gap-4 text-sm">
           {label}
           <Switch aria-label={label} checked={data.preferences[key]} disabled={busy} onCheckedChange={(checked) => void change(key, checked)} />
         </label>)}
       </fieldset>
-      <label className="flex items-center justify-between gap-4 border-t border-white/10 pt-3 text-sm">
-        <span>Contribute to adoption statistics<span className="mt-1 block text-xs text-zinc-400">Your activity contributes to aggregate counts. You can remove it by switching this off.</span></span>
+      <label className="flex items-center justify-between gap-4 border-t border-border pt-3 text-sm">
+        <span>Contribute to adoption statistics<span className="mt-1 block text-xs text-muted-foreground">Your activity contributes to aggregate counts. You can remove it by switching this off.</span></span>
         <Switch aria-label="Contribute to adoption statistics" checked={data.preferences.analytics} disabled={busy} onCheckedChange={(checked) => void change("analytics", checked)} />
       </label>
     </>}
-    {feedback && <p role="status" className="text-sm text-indigo-200">{feedback}</p>}
-    {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+    {feedback && <p role="status" className="text-sm text-brand">{feedback}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </section>
 }

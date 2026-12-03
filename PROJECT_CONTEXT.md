@@ -57,14 +57,7 @@ WebSocket endpoint: /ws
 
 ## Design System
 
-Background: #09090B
-Surface: #18181B
-Primary: #6366F1
-Success: #22C55E
-Text: #FAFAFA
-
-Typography: Geist or Inter.
-Style: modern, minimal, premium, mobile-first.
+The interface uses a warm light canvas, petrol primary actions, light and dark themes, and a small copper accent. Manrope is used for headings and navigation and DM Sans for content. See [design system](docs/DESIGN_SYSTEM.md) for tokens, component conventions and breakpoints.
 
 ## Development Phases
 

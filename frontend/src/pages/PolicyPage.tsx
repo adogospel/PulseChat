@@ -45,21 +45,21 @@ export function PolicyPage({ policy }: { policy: Policy | "contact" }) {
   })
   const page = policy === "contact" ? null : policies[policy]
   return <main className="mx-auto grid max-w-3xl gap-6 px-5 py-10 sm:px-8">
-    <Link to="/" className="justify-self-start text-sm text-indigo-300 underline">PulseChat</Link>
+    <Link to="/" className="justify-self-start text-sm text-brand underline">PulseChat</Link>
     <h1 className="text-3xl font-semibold tracking-tight">{page?.title ?? "Contact and reporting"}</h1>
-    {page && <p className="text-sm text-zinc-400">Beta draft for review before commercial launch.</p>}
+    {page && <p className="text-sm text-muted-foreground">Beta draft for review before commercial launch.</p>}
     {page ? page.sections.map(([heading, content]) => <section key={heading} className="grid gap-2">
       <h2 className="text-lg font-semibold">{heading}</h2>
-      <p className="leading-relaxed text-zinc-300">{content}</p>
-    </section>) : <section className="grid gap-4 leading-relaxed text-zinc-300">
-      <p>Report a message, profile or contact request directly in PulseChat. Use <Link to="/settings" className="text-indigo-300 underline">Settings</Link> for personal data requests and appeals if you can sign in.</p>
+      <p className="leading-relaxed text-muted-foreground">{content}</p>
+    </section>) : <section className="grid gap-4 leading-relaxed text-muted-foreground">
+      <p>Report a message, profile or contact request directly in PulseChat. Use <Link to="/settings" className="text-brand underline">Settings</Link> for personal data requests and appeals if you can sign in.</p>
       {contact.isPending && <p role="status">Loading support information…</p>}
       {contact.isError && <p role="alert">Support information is temporarily unavailable.</p>}
       {contact.data && (contact.data.email
-        ? <p>For an account problem or a moderation appeal, email <a className="text-indigo-300 underline" href={`mailto:${contact.data.email}`}>{contact.data.email}</a>. Include your PulseID or username and a short description. Keep your credentials and recovery key private.</p>
+        ? <p>For an account problem or a moderation appeal, email <a className="text-brand underline" href={`mailto:${contact.data.email}`}>{contact.data.email}</a>. Include your PulseID or username and a short description. Keep your credentials and recovery key private.</p>
         : <p>The beta operator has yet to configure a support email address.</p>)}
     </section>}
-    <nav aria-label="Policies" className="mt-4 flex flex-wrap gap-4 border-t border-white/10 pt-5 text-sm text-indigo-300">
+    <nav aria-label="Policies" className="mt-4 flex flex-wrap gap-4 border-t border-border pt-5 text-sm text-brand">
       <Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/community">Community guidelines</Link><Link to="/support">Contact</Link>
     </nav>
   </main>
