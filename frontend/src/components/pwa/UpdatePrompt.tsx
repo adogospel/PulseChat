@@ -101,7 +101,7 @@ export function UpdatePrompt() {
   if (dismissed || (!update && !failed)) return null
 
   return (
-    <aside aria-label="Application update" className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-40 w-[min(calc(100vw-1.5rem),22rem)] rounded-2xl border border-brand/30 bg-card p-4 shadow-xl">
+    <aside aria-label="Application update" className="fixed top-(--app-alert-top) right-[max(0.75rem,env(safe-area-inset-right))] z-40 w-[min(calc(100vw-1.5rem),22rem)] rounded-2xl border border-brand/30 bg-card p-4 shadow-xl">
       <p role="status" className="text-sm font-semibold">{update ? "PulseChat update available" : "Offline setup unavailable"}</p>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
         {dirty ? "Finish your drafts and resolve pending sends before reloading."

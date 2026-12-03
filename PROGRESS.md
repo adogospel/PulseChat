@@ -221,3 +221,9 @@ Run the local stack with `docker compose up --build --wait` and open http://loca
 - A 59-message conversation verified history pagination against PostgreSQL, position preservation when earlier messages load, and the return to the latest message. Edge reported no PWA installability errors in a fresh persistent browser profile with the service worker active.
 - The language preference applies to the bilingual welcome page. Existing workspace and staff copy remains in English. The sharing center uses the current active-invitation API. The recipient routes show expired, used and revoked states.
 - The next entry point is QA on physical Android and iOS devices, including native installation, sharing, camera scanning and closed-app push receipt. See the [design system](docs/DESIGN_SYSTEM.md) for tokens, responsive rules and the local screenshot location.
+
+## Mobile keyboard and status-bar corrections
+
+- The mobile workspace follows both the height and top offset of the visual viewport. The composer sits directly above the keyboard, the tab bar hides while the keyboard is open, and the profile scrolls its focused field into view.
+- Toasts and the update prompt leave room for the status bar. The existing service worker scopes and installed app identity are preserved.
+- Production build, ESLint, Ruff and 42 frontend tests passed. Edge verified simulated keyboard resize and offset, draft retention, profile focus, tab bar restoration, toast position and desktop layout. The native iOS keyboard still needs an on-device check.

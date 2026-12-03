@@ -142,7 +142,6 @@
 
 .chat-shell {
   height: 100dvh;
-  height: var(--chat-viewport, 100dvh);
   overflow: hidden;
   padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
@@ -153,6 +152,21 @@
 .chat-scroll { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
 .chat-conversation-scroll { overflow-anchor: none; }
 .chat-composer { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+
+:root { --app-alert-top: calc(env(safe-area-inset-top) + 1rem); }
+
+@media (width < 1024px) {
+  :root { --app-alert-top: calc(var(--chat-viewport-top, 0px) + max(3rem, env(safe-area-inset-top) + 0.875rem)); }
+  html:has(.chat-shell), body:has(.chat-shell) { overflow: hidden; overscroll-behavior: none; }
+  .chat-shell {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--chat-viewport-top, 0px);
+    height: var(--chat-viewport-height, 100dvh);
+  }
+  .chat-shell[data-keyboard-open] .chat-tabbar { display: none; }
+  .chat-shell[data-keyboard-open] .chat-composer { padding-bottom: 0.5rem; }
+}
 
 .chat-primary {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90;

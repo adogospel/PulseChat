@@ -198,7 +198,7 @@ function ProfileForm({ user }: { user: PublicUser }) {
 export function SettingsPage() {
   const user = useAuthStore((state) => state.user)
   if (!user) return null
-  return <section aria-labelledby="settings-title" className="chat-scroll min-h-0 flex-1 overflow-y-auto">
+  return <section aria-labelledby="settings-title" data-keep-field-visible className="chat-scroll min-h-0 flex-1 overflow-y-auto">
     <ProfileForm key={user.id} user={user} />
   </section>
 }

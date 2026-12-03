@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { navigation } from "@/constants/routes"
 import { cachedConversation, useConversationDirectory } from "@/features/conversations/conversations.queries"
 import { subscribeIncomingMessage } from "@/features/messages/notifications"
+import { useChatViewport } from "@/hooks/useChatViewport"
 import { useProductActivity } from "@/hooks/useProductActivity"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/stores/auth.store"
@@ -29,26 +30,7 @@ export function ChatLayout() {
   const messagesHome = pathname === "/chat"
   const unread = archiveOpen ? 0 : directory.items.reduce((total, conversation) => total + conversation.unread_count, 0)
 
-  useEffect(() => {
-    const element = shell.current
-    const viewport = window.visualViewport
-    if (!element || !viewport) return
-    function resize() {
-      if (!element || !viewport) return
-      if (window.innerWidth < 1024 && viewport.scale === 1) {
-        element.style.setProperty("--chat-viewport", `${viewport.height}px`)
-      } else {
-        element.style.removeProperty("--chat-viewport")
-      }
-    }
-    resize()
-    viewport.addEventListener("resize", resize)
-    window.addEventListener("resize", resize)
-    return () => {
-      viewport.removeEventListener("resize", resize)
-      window.removeEventListener("resize", resize)
-    }
-  }, [])
+  useChatViewport(shell)
 
   useEffect(() => {
     if (!userId) return
